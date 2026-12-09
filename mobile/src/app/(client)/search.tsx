@@ -4,6 +4,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { Chip, Searchbar, Text } from 'react-native-paper';
 import { CaregiverCard } from '@/components/caregiver-card';
 import { caregivers, type CareType } from '@/data/mock';
+import { router } from 'expo-router';
 
 const CARE_TYPES: CareType[] = ['Elderly care', 'Child care'];
 const selectedStyle = { backgroundColor: '#FFDF93', borderColor: '#FFDF93' };
@@ -58,8 +59,14 @@ export default function Search() {
           <Text variant="titleSmall" style={{ color: '#755A00' }}>Sort: Top rated</Text>
         </View>
 
-        {results.length === 0 && <Text variant="bodyMedium">No caregivers match your search.</Text>}
-        {results.map((c) => <CaregiverCard key={c.id} caregiver={c} />)}
+               {results.length === 0 && <Text variant="bodyMedium">No caregivers match your search.</Text>}
+        {results.map((c) => (
+          <CaregiverCard
+            key={c.id}
+            caregiver={c}
+            onPress={() => router.push({ pathname: '/caregiver/[id]', params: { id: c.id } })}
+          />
+        ))}
       </ScrollView>
     </SafeAreaView>
   );

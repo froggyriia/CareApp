@@ -23,3 +23,40 @@ export const caregivers: Caregiver[] = [
   { id: 'lg', initials: 'LG', name: 'Luca Grech', careType: 'Child care', specialty: 'Autism support', rating: 4.9, reviews: 27, distanceKm: 1.8, priceFrom: 'from €20 / visit', avatarColor: '#C5F1F4', verified: true },
   { id: 'nf', initials: 'NF', name: 'Nina Farrugia', careType: 'Child care', specialty: 'Babysitting · Homework help', rating: 4.5, reviews: 12, distanceKm: 2.2, priceFrom: 'from €15 / visit', avatarColor: '#FDDF91', verified: false },
 ];
+
+export type Profile = {
+    years: number;
+    about: string;
+    certificates: string[];
+    prices: { label: string; price: string} [];
+    add0ons: string;
+};
+
+//complete profile for maria, generic profile for the others (in waiting for firebase)
+const profiles: Record<string, Profile> = {
+  mb: {
+    years: 8,
+    about: 'Registered care assistant. I help older adults stay independent at home: daily routines, medication reminders and company.',
+    certificates: ['Care Assistant Diploma (MQF 4)', 'First Aid & CPR'],
+    prices: [
+      { label: 'One-time visit (3 h)', price: '€18' },
+      { label: 'Per week', price: '€90' },
+      { label: 'Per month', price: '€320' },
+      { label: 'Per year', price: '€3,400' },
+    ],
+    add0ons: 'Add-ons: medication reminders +€5, grocery run +€8',
+  },
+};
+
+const defaultProfile: Profile = {
+  years: 3,
+  about: 'Caring and reliable caregiver, happy to help with daily routines and company.',
+  certificates: ['First Aid & CPR'],
+  prices: [
+    { label: 'One-time visit (3 h)', price: '€20' },
+    { label: 'Per week', price: '€95' },
+  ],
+  add0ons: 'Add-ons: grocery run +€8',
+};
+
+export const getProfile = (id: string): Profile => profiles[id] ?? defaultProfile;
