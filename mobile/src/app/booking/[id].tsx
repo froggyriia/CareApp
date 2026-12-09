@@ -131,7 +131,7 @@ export default function RequestBooking() {
             We only hold the amount on your card. You're charged when {c.name.split(' ')[0]} confirms.
           </Text>
         </View>
-                <Button
+        <Button
           mode="contained"
           onPress={() => {
             addBooking({
@@ -142,6 +142,7 @@ export default function RequestBooking() {
               time,
               forWho: careFor === 'child' ? 'Leo' : 'me',
               total,
+              addOns: ADD_ONS.filter((a) => addOns.includes(a.id)).map((a) => a.label),
             });
             router.push({ pathname: '/booking/sent', params: { id: c.id, when, total: String(total) } });
           }}>

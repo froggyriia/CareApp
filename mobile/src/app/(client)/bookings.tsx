@@ -1,8 +1,9 @@
 import { useState } from 'react';
-import { ScrollView, StyleSheet, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { SegmentedButtons, Text } from 'react-native-paper';
 import { useBookings } from '@/data/bookings-context';
+import { router } from 'expo-router';
 
 export default function Bookings() {
   const { bookings } = useBookings();
@@ -30,8 +31,11 @@ export default function Bookings() {
           </Text>
         )}
 
-        {shown.map((b) => (
-          <View key={b.id} style={styles.card}>
+               {shown.map((b) => (
+          <Pressable
+            key={b.id}
+            style={styles.card}
+            onPress={() => router.push({ pathname: '/booking-details/[id]', params: { id: b.id } })}>
             <View style={styles.date}>
               <Text variant="bodySmall">{b.weekday}</Text>
               <Text variant="titleLarge">{b.day}</Text>
@@ -45,7 +49,7 @@ export default function Bookings() {
               style={[styles.status, { backgroundColor: b.status === 'Confirmed' ? '#C5F1F4' : '#FFDF93' }]}>
               {b.status}
             </Text>
-          </View>
+          </Pressable>
         ))}
       </ScrollView>
     </SafeAreaView>
