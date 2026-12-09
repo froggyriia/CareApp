@@ -21,7 +21,7 @@ export default function SignUp() {
   const createAccount = () => {
     //TODO : firebase to create account and store user info in database
     if (role === 'client') {
-      router.replace('/search'); // deviendra "Who needs care?" à l'étape suivante
+        router.replace('/who-needs-care');
     } else {
       alert('Caregiver profile setup is coming soon');
     }
