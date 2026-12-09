@@ -86,7 +86,15 @@ export default function CaregiverProfile() {
 
       <View style={styles.bottomBar}>
         <Button mode="outlined" style={{ flex: 1 }} onPress={() => {}}>Message</Button>
-        <Button mode="contained" style={{ flex: 1.4 }} onPress={() => {}}>Request booking</Button>
+       <Button
+  mode="contained"
+  style={{ flex: 1.4 }}
+  onPress={() => {
+  console.log('Request booking pressed', c.id);
+  router.push({ pathname: '/booking/[id]', params: { id: c.id } });
+}}>
+  Request booking
+</Button>
       </View>
     </SafeAreaView>
   );

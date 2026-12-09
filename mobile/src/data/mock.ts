@@ -28,7 +28,7 @@ export type Profile = {
     years: number;
     about: string;
     certificates: string[];
-    prices: { label: string; price: string} [];
+      prices: { short: string; label: string; price: string; amount: number }[];
     add0ons: string;
 };
 
@@ -38,11 +38,12 @@ const profiles: Record<string, Profile> = {
     years: 8,
     about: 'Registered care assistant. I help older adults stay independent at home: daily routines, medication reminders and company.',
     certificates: ['Care Assistant Diploma (MQF 4)', 'First Aid & CPR'],
-    prices: [
-      { label: 'One-time visit (3 h)', price: '€18' },
-      { label: 'Per week', price: '€90' },
-      { label: 'Per month', price: '€320' },
-      { label: 'Per year', price: '€3,400' },
+    //in maria's profile (mb)
+        prices: [
+      { short: 'Once', label: 'One-time visit (3 h)', price: '€18', amount: 18 },
+      { short: 'Week', label: 'Per week', price: '€90', amount: 90 },
+      { short: 'Month', label: 'Per month', price: '€320', amount: 320 },
+      { short: 'Year', label: 'Per year', price: '€3,400', amount: 3400 },
     ],
     add0ons: 'Add-ons: medication reminders +€5, grocery run +€8',
   },
@@ -52,9 +53,10 @@ const defaultProfile: Profile = {
   years: 3,
   about: 'Caring and reliable caregiver, happy to help with daily routines and company.',
   certificates: ['First Aid & CPR'],
-  prices: [
-    { label: 'One-time visit (3 h)', price: '€20' },
-    { label: 'Per week', price: '€95' },
+  //defaultProfile
+    prices: [
+    { short: 'Once', label: 'One-time visit (3 h)', price: '€20', amount: 20 },
+    { short: 'Week', label: 'Per week', price: '€95', amount: 95 },
   ],
   add0ons: 'Add-ons: grocery run +€8',
 };
