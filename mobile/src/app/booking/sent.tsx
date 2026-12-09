@@ -1,0 +1,53 @@
+import { View } from 'react-native';
+import { router, useLocalSearchParams } from 'expo-router';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import { Button, Text } from 'react-native-paper';
+import { MaterialCommunityIcons } from '@expo/vector-icons';
+import { caregivers } from '@/data/mock';
+
+export default function RequestSent() {
+  const { id, when, total } = useLocalSearchParams<{ id: string; when: string; total: string }>();
+  const c = caregivers.find((x) => x.id === id);
+  const firstName = c?.name.split(' ')[0] ?? 'The caregiver';
+
+  const steps = [
+    { icon: 'check-circle', title: 'Request sent', sub: 'Amount held, not charged' },
+    { icon: 'numeric-2-circle-outline', title: `${firstName} confirms`, sub: "Waiting · we'll notify you" },
+    { icon: 'numeric-3-circle-outline', title: 'Booking confirmed', sub: 'Charged and added to your calendar' },
+  ] as const;
+
+  return (
+    <SafeAreaView style={{ flex: 1, backgroundColor: '#FEF9ED', padding: 24, gap: 24 }}>
+      <View style={{ alignItems: 'center', gap: 8, marginTop: 24 }}>
+        <MaterialCommunityIcons name="check-circle" size={64} color="#755A00" />
+        <Text variant="headlineMedium">Request sent</Text>
+        <Text variant="bodyLarge" style={{ textAlign: 'center', color: '#5C5646' }}>
+          {firstName} has 24 hours to confirm. €{total} is on hold on your card.
+        </Text>
+      </View>
+
+      <View style={{ gap: 16 }}>
+        {steps.map((s) => (
+          <View key={s.title} style={{ flexDirection: 'row', gap: 12, alignItems: 'center' }}>
+            <MaterialCommunityIcons name={s.icon} size={28} color="#755A00" />
+            <View>
+              <Text variant="titleMedium">{s.title}</Text>
+              <Text variant="bodyMedium" style={{ color: '#5C5646' }}>{s.sub}</Text>
+            </View>
+          </View>
+        ))}
+      </View>
+
+      <View style={{ padding: 16, borderRadius: 16, backgroundColor: '#F5EEDE', gap: 4 }}>
+        <Text variant="titleMedium">{c?.name}</Text>
+        <Text variant="bodyMedium">{when}</Text>
+      </View>
+
+      <View style={{ gap: 12, marginTop: 'auto' }}>
+        <Button mode="contained" onPress={() => router.replace('/bookings')}>View my bookings</Button>
+        <Button mode="outlined" onPress={() => {}}>Message {firstName}</Button>
+        <Button textColor="#BA1A1A" onPress={() => router.back()}>Cancel request</Button>
+      </View>
+    </SafeAreaView>
+  );
+}
