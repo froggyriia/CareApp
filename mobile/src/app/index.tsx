@@ -13,6 +13,10 @@ export default function Welcome() {
       <Button mode="outlined" onPress={() => router.push({ pathname: '/sign-up', params: { role: 'caregiver' } })}>
         I'm a caregiver
       </Button>
+            <View style={{ flexDirection: 'row', justifyContent: 'center', alignItems: 'center' }}>
+        <Text variant="bodyMedium">Already have an account?</Text>
+        <Button compact onPress={() => router.replace('/search')}>Sign in</Button>
+      </View>
     </View>
   );
 }
