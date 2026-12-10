@@ -6,6 +6,7 @@ import { Button, Checkbox, Chip, IconButton, SegmentedButtons, Text } from 'reac
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { caregivers, getProfile } from '@/data/mock';
 import { useBookings } from '@/data/bookings-context';
+import { useFamily } from '@/data/family-context';
 
 const WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
@@ -24,7 +25,14 @@ const DAYS = Array.from({ length: 7 }, (_, i) => {
 
 export default function RequestBooking() {
   const { id } = useLocalSearchParams<{ id: string }>();
-  const [careFor, setCareFor] = useState('child');
+  const { who, children } = useFamily();
+  // Les choix "Care for" : moi et/ou chacun de mes enfants, selon "Who needs care?"
+  const careOptions = [
+    ...(who !== 'child' ? [{ value: 'me', label: 'Me' }] : []),
+    ...(who !== 'me' ? children.map((k) => ({ value: k.firstName, label: `${k.firstName} (child)` })) : []),
+  ];
+  if (careOptions.length === 0) careOptions.push({ value: 'me', label: 'Me' });
+  const [careFor, setCareFor] = useState(careOptions.find((o) => o.value !== 'me')?.value ?? 'me');
   const [service, setService] = useState('0');
   const [day, setDay] = useState(0);
   const [time, setTime] = useState('10:00');
@@ -55,13 +63,17 @@ export default function RequestBooking() {
 
       <ScrollView contentContainerStyle={{ padding: 16, gap: 20 }}>
         <View style={{ gap: 8 }}>
-          <Text variant="titleSmall">Care for</Text>
-          <SegmentedButtons
-            value={careFor}
-            onValueChange={setCareFor}
-            buttons={[{ value: 'me', label: 'Me' }, { value: 'child', label: 'Leo (child)' }]}
-          />
-          {careFor === 'child' && <Text variant="bodySmall" style={styles.muted}>You book for Leo as his guardian</Text>}
+            <Text variant="titleSmall">Care for</Text>
+            {careOptions.length > 1 ? (
+                <SegmentedButtons value={careFor} onValueChange={setCareFor} buttons={careOptions} />
+        ) : (
+            <Chip icon="account-heart" style={{ alignSelf: 'flex-start', backgroundColor: '#FFDF93' }}>
+                {careOptions[0].label}
+            </Chip>
+        )}
+        {careFor !== 'me' && (
+            <Text variant="bodySmall" style={styles.muted}>You book for {careFor} as their guardian</Text>
+        )}
         </View>
 
         <View style={{ gap: 8 }}>
@@ -140,7 +152,7 @@ export default function RequestBooking() {
               weekday: WEEKDAYS[date.getDay()],
               day: date.getDate(),
               time,
-              forWho: careFor === 'child' ? 'Leo' : 'me',
+              forWho: careFor,
               total,
               addOns: ADD_ONS.filter((a) => addOns.includes(a.id)).map((a) => a.label),
             });
