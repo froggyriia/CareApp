@@ -23,7 +23,7 @@ export default function SignUp() {
     if (role === 'client') {
         router.replace('/who-needs-care');
     } else {
-      alert('Caregiver profile setup is coming soon');
+      router.replace('/requests');
     }
   };
 
