@@ -2,6 +2,7 @@ import { useState} from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Button, Text } from 'react-native-paper';
+import { router} from 'expo-router';
 import { scheduleDays, scheduleSlots } from '@/data/mock';
 
 export default function Schedule() {
@@ -15,8 +16,7 @@ export default function Schedule() {
       <ScrollView contentContainerStyle={{ padding: 16, gap: 12 }}>
         <View style={styles.titleRow}>
         <Text variant="headlineSmall">Schedule</Text>
-        {/* TODO : open the avilability screen (profile setup) */}
-        <Button compact onPress={() => {}}>Edit hours</Button>
+        <Button compact onPress={() => router.push('/availability')}>Edit hours</Button>
         </View>
 
         {/* week strip : one button per day */}
