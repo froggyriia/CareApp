@@ -2,14 +2,16 @@ import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { SegmentedButtons, Text } from 'react-native-paper';
-import { useBookings } from '@/data/bookings-context';
+import { CURRENT_CLIENT, useBookings } from '@/data/bookings-context';
 import { router } from 'expo-router';
 
 export default function Bookings() {
   const { bookings } = useBookings();
   const [tab, setTab] = useState('upcoming');
 
-  const shown = bookings.filter((b) => (tab === 'upcoming' ? b.status === 'Confirmed' : b.status === 'Waiting'));
+    const shown = bookings
+    .filter((b) => b.clientName === CURRENT_CLIENT)
+    .filter((b) => (tab === 'upcoming' ? b.status === 'Confirmed' : b.status === 'Waiting'));
 
   return (
     <SafeAreaView style={styles.screen} edges={['top']}>
