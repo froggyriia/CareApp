@@ -3,25 +3,26 @@ import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { router } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Button, Chip, IconButton, RadioButton, Text, TextInput } from 'react-native-paper';
+import { useFamily, type Child, type Who } from '@/data/family-context';
 
-const OPTIONS = [
+const OPTIONS: { value: Who; title: string; sub: string }[] = [
   { value: 'me', title: 'Myself', sub: 'I book care for me' },
   { value: 'child', title: 'My child', sub: "I'm the parent or guardian" },
   { value: 'both', title: 'Both', sub: 'Me and my child' },
 ];
 const CARE_NEEDS = ['Babysitting', 'Autism support', 'Mobility help', 'Homework help', 'Medical care'];
 
-type Child = { firstName: string; birthDate: string; needs: string[] };
 const emptyChild = (): Child => ({ firstName: '', birthDate: '', needs: [] });
 
 export default function WhoNeedsCare() {
-  const [who, setWho] = useState('child');
+  const { saveFamily } = useFamily();
+  const [who, setWho] = useState<Who>('child');
   const [children, setChildren] = useState<Child[]>([emptyChild()]);
   const [area, setArea] = useState('');
 
   const hasChild = who === 'child' || who === 'both';
 
-  //modify a child in the children array
+  // Modifie un champ d'un enfant précis dans la liste
   const updateChild = (index: number, changes: Partial<Child>) =>
     setChildren(children.map((c, i) => (i === index ? { ...c, ...changes } : c)));
 
@@ -29,6 +30,11 @@ export default function WhoNeedsCare() {
     const needs = children[index].needs;
     updateChild(index, { needs: needs.includes(need) ? needs.filter((n) => n !== need) : [...needs, need] });
   };
+
+  const findCaregivers = () => {
+  saveFamily({ who, children: children.filter((c) => c.firstName.trim() !== ''), area });
+  router.replace('/search');
+};
 
   return (
     <SafeAreaView style={styles.screen}>
@@ -109,9 +115,16 @@ export default function WhoNeedsCare() {
           </View>
         )}
 
-        <TextInput mode="outlined" label="Your area" placeholder="e.g. Sliema" value={area} onChangeText={setArea} left={<TextInput.Icon icon="map-marker-outline" />} />
+        <TextInput
+          mode="outlined"
+          label="Your area"
+          placeholder="e.g. Sliema"
+          value={area}
+          onChangeText={setArea}
+          left={<TextInput.Icon icon="map-marker-outline" />}
+        />
 
-        <Button mode="contained" onPress={() => router.replace('/search')}>
+        <Button mode="contained" onPress={findCaregivers}>
           Find caregivers
         </Button>
       </ScrollView>
