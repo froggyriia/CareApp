@@ -82,3 +82,34 @@ export const careRequests: CareRequest[] = [
   {id: 'r1', initials: 'JS', clientName: 'John Smith', forWho: 'Leo', service: 'One-time visit', when: 'Tuesday 8 december, 10:00 - 13:00', addOns: 'Medication reminders', earnings: '€18', hoursLeft: 21, avatarColor: '#FDDF91'},
   {id: 'r2', initials: 'AM', clientName: 'Anna Miller', service: 'Per week', when: 'From Monday 14 december, 09:00', addOns: 'Grocery run', earnings: '€90', hoursLeft: 5, avatarColor: '#E7DDF6'},
 ];
+
+// caregiver's week (in waiting for firebase)
+export type ScheduleDay = { day: number; weekday: string; label: string; off?: boolean};
+
+export const scheduleDays: ScheduleDay[] = [
+  { day: 7, weekday: 'Mon', label: 'Mon 7 December' },
+  { day: 8, weekday: 'Tue', label: 'Tue 8 December' },
+  { day: 9, weekday: 'Wed', label: 'Wed 9 December' },
+  { day: 10, weekday: 'Thu', label: 'Thu 10 December' },
+  { day: 11, weekday: 'Fri', label: 'Fri 11 December' },
+  { day: 12, weekday: 'Sat', label: 'Sat 12 December', off: true },
+  { day: 13, weekday: 'Sun', label: 'Sun 13 December', off: true },
+];
+
+export type ScheduleSlot = {
+  id: string;
+  day: number;
+  start: string;
+  end: string;
+  kind: 'visit' | 'plan' | 'free';
+  title: string;
+  subtitle?: string;
+}
+
+export const scheduleSlots: ScheduleSlot[] = [
+  { id: 's1', day: 8, start: '10:00', end: '13:00', kind: 'visit', title: 'Leo - One-time visit', subtitle: 'Guardian: Anna B. - Tower Rd, Sliema' },
+  { id: 's2', day: 8, start: '14:00', end: '16:00', kind: 'plan', title: 'Paul G - weekly plan', subtitle: 'Visit 2 of 5 this week - Gżira' },
+  { id: 's3', day: 8, start: '16:00', end: '18:00', kind: 'free', title: 'Free', subtitle: 'Open for requests' },
+  { id: 's4', day: 7, start: '14:00', end: '16:00', kind: 'plan', title: 'Paul G. - weekly plan', subtitle: 'Visit 1 of 5 this week - Gżira'},
+  { id: 's5', day: 9, start: '14:00', end: '16:00', kind: 'plan', title: 'Paul G. - weekly plan', subtitle: 'Visit 3 of 5 this week - Gżira' },
+];
