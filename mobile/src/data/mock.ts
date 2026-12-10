@@ -62,3 +62,23 @@ const defaultProfile: Profile = {
 };
 
 export const getProfile = (id: string): Profile => profiles[id] ?? defaultProfile;
+
+
+//requests received by the caregiver (in waiting for firebase)
+export type CareRequest = {
+  id: string;
+  initials: string;
+  clientName: string;
+  forWho?: string;
+  service: string;
+  when: string;
+  addOns: string;
+  earnings: string;
+  hoursLeft: number;
+  avatarColor: string;
+};
+
+export const careRequests: CareRequest[] = [
+  {id: 'r1', initials: 'JS', clientName: 'John Smith', forWho: 'Leo', service: 'One-time visit', when: 'Tuesday 8 december, 10:00 - 13:00', addOns: 'Medication reminders', earnings: '€18', hoursLeft: 21, avatarColor: '#FDDF91'},
+  {id: 'r2', initials: 'AM', clientName: 'Anna Miller', service: 'Per week', when: 'From Monday 14 december, 09:00', addOns: 'Grocery run', earnings: '€90', hoursLeft: 5, avatarColor: '#E7DDF6'},
+];
