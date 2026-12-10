@@ -4,6 +4,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { Avatar, Button, Divider, IconButton, List, Text } from 'react-native-paper';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { useBookings } from '@/data/bookings-context';
+import { caregivers } from '@/data/mock';
 
 export default function BookingDetails() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -12,6 +13,7 @@ export default function BookingDetails() {
   if (!b) return <Text style={{ padding: 24 }}>Booking not found</Text>;
 
   const firstName = b.caregiverName.split(' ')[0];
+  const caregiverId = caregivers.find((x) => x.name === b.caregiverName)?.id;
   const initials = b.caregiverName.split(' ').map((w) => w[0]).join('');
   const confirmed = b.status === 'Confirmed';
   const addOnsText = b.addOns && b.addOns.length > 0 ? ` + ${b.addOns.join(', ').toLowerCase()}` : '';
@@ -74,7 +76,10 @@ export default function BookingDetails() {
           <Divider />
           <List.Item title="Invoice PDF for insurance" left={(props) => <List.Icon {...props} icon="file-document-outline" />} onPress={() => {}} />
           <List.Item title="Add to Apple / Google Calendar" left={(props) => <List.Icon {...props} icon="calendar-plus" />} onPress={() => {}} />
-          <List.Item title={`Message ${firstName}`} left={(props) => <List.Icon {...props} icon="message-outline" />} onPress={() => {}} />
+          <List.Item
+            title={`Message ${firstName}`}
+            left={(props) => <List.Icon {...props} icon="message-outline" />}
+            onPress={() => caregiverId && router.push({ pathname: '/chat/[id]', params: { id: caregiverId } })}/>
           <List.Item
             title={confirmed ? 'Cancel booking' : 'Cancel request'}
             titleStyle={{ color: '#BA1A1A' }}

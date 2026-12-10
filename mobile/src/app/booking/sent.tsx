@@ -45,7 +45,9 @@ export default function RequestSent() {
 
       <View style={{ gap: 12, marginTop: 'auto' }}>
         <Button mode="contained" onPress={() => router.replace('/bookings')}>View my bookings</Button>
-        <Button mode="outlined" onPress={() => {}}>Message {firstName}</Button>
+        <Button mode="outlined" onPress={() => router.push({ pathname: '/chat/[id]', params: { id } })}>
+            Message {firstName}
+        </Button>
         <Button textColor="#BA1A1A" onPress={() => router.back()}>Cancel request</Button>
       </View>
     </SafeAreaView>

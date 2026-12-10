@@ -85,7 +85,9 @@ export default function CaregiverProfile() {
       </ScrollView>
 
       <View style={styles.bottomBar}>
-        <Button mode="outlined" style={{ flex: 1 }} onPress={() => {}}>Message</Button>
+        <Button mode="outlined" style={{ flex: 1 }} onPress={() => router.push({ pathname: '/chat/[id]', params: { id: c.id } })}>
+          Message
+        </Button>
        <Button
   mode="contained"
   style={{ flex: 1.4 }}
