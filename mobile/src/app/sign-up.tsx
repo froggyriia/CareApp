@@ -3,6 +3,7 @@ import { ScrollView, StyleSheet, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Button, Checkbox, Divider, HelperText, IconButton, SegmentedButtons, Text, TextInput } from 'react-native-paper';
+import { useFamily } from '@/data/family-context';
 
 export default function SignUp() {
   const { role: initialRole } = useLocalSearchParams<{ role?: string }>();
@@ -12,16 +13,18 @@ export default function SignUp() {
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [agreed, setAgreed] = useState(false);
-
+  const { setParentName } = useFamily();
+  
   //simple verification before activating the button
   const emailValid = email.includes('@') && email.includes('.');
   const passwordValid = password.length >= 8;
   const canSubmit = name.trim() !== '' && emailValid && passwordValid && agreed;
 
-  const createAccount = () => {
+    const createAccount = () => {
     //TODO : firebase to create account and store user info in database
     if (role === 'client') {
-        router.replace('/who-needs-care');
+      setParentName(name.trim());
+      router.replace('/who-needs-care');
     } else {
       router.replace('/requests');
     }
