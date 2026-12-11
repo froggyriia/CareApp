@@ -4,7 +4,11 @@ export type Child = { firstName: string; birthDate: string; needs: string[] };
 export type Who = 'me' | 'child' | 'both';
 
 type Family = { who: Who; children: Child[]; area: string };
-type FamilyContextValue = Family & { saveFamily: (f: Family) => void };
+type FamilyContextValue = Family & {
+  saveFamily: (f: Family) => void;
+  parentName: string; //name entered at sign up
+  setParentName: (name: string) => void;
+};
 
 const FamilyContext = createContext<FamilyContextValue | null>(null);
 
@@ -17,7 +21,12 @@ const initialFamily: Family = {
 
 export function FamilyProvider({ children }: { children: ReactNode }) {
   const [family, setFamily] = useState<Family>(initialFamily);
-  return <FamilyContext.Provider value={{ ...family, saveFamily: setFamily }}>{children}</FamilyContext.Provider>;
+  const [parentName, setParentName] = useState('Anna B.');
+  return (
+    <FamilyContext.Provider value={{ ...family, saveFamily: setFamily, parentName, setParentName }}>
+      {children}
+    </FamilyContext.Provider>
+  );
 }
 
 export function useFamily() {

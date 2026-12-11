@@ -1,7 +1,8 @@
 import { ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Avatar, Button, Text } from 'react-native-paper';
-import { useBookings } from '@/data/bookings-context';
+import { CURRENT_CLIENT, useBookings } from '@/data/bookings-context';
+import { useFamily } from '@/data/family-context';
 
 const PLATFORM_FEE = 0.1; // CareB garde 10 % de chaque paiement
 const HOUR = 60 * 60 * 1000;
@@ -9,8 +10,9 @@ const AVATAR_COLORS = ['#FDDF91', '#E7DDF6', '#C5F1F4', '#FED9D3'];
 
 export default function Requests() {
   const { bookings, confirmBooking, cancelBooking } = useBookings();
-
-  // TODO Firebase : n'afficher que les demandes adressées au caregiver connecté
+  const { parentName } = useFamily();
+  
+  //TODO Firebase : n'afficher que les demandes adressées au caregiver connecté
   const requests = bookings.filter((b) => b.status === 'Waiting');
 
   return (
@@ -26,9 +28,10 @@ export default function Requests() {
         )}
 
         {requests.map((r, i) => {
-          const initials = r.clientName.split(' ').map((w) => w[0]).join('').slice(0, 2);
-          const hoursLeft = Math.max(0, 24 - Math.floor((Date.now() - r.createdAt) / HOUR));
-          const earnings = (r.total * (1 - PLATFORM_FEE)).toFixed(2);
+            const clientName = r.clientName === CURRENT_CLIENT ? parentName : r.clientName;
+            const initials = clientName.split(' ').map((w) => w[0]).join('').slice(0, 2).toUpperCase();
+            const hoursLeft = Math.max(0, 24 - Math.floor((Date.now() - r.createdAt) / HOUR));
+            const earnings = (r.total * (1 - PLATFORM_FEE)).toFixed(2);
 
           return (
             <View key={r.id} style={styles.card}>
@@ -36,7 +39,7 @@ export default function Requests() {
                 <Avatar.Text size={44} label={initials} style={{ backgroundColor: AVATAR_COLORS[i % AVATAR_COLORS.length] }} color="#1D1B16" />
                 <View style={{ flex: 1 }}>
                   <Text variant="titleMedium">
-                    {r.clientName}{r.forWho !== 'me' ? ` · for ${r.forWho}` : ''}
+                    {clientName}{r.forWho !== 'me' ? ` · for ${r.forWho}` : ''}
                   </Text>
                   <Text variant="bodyMedium" style={styles.muted}>{r.service}</Text>
                 </View>

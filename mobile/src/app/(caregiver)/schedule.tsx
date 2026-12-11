@@ -3,7 +3,8 @@ import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Button, Text } from 'react-native-paper';
 import { router } from 'expo-router';
-import { useBookings, type Booking } from '@/data/bookings-context';
+import { CURRENT_CLIENT, useBookings, type Booking } from '@/data/bookings-context';
+import { useFamily } from '@/data/family-context';
 
 const WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
@@ -24,6 +25,7 @@ const endTime = (b: Booking) => {
 
 export default function Schedule() {
   const { bookings } = useBookings();
+  const { parentName } = useFamily();
   const [selected, setSelected] = useState(0);
 
   const date = WEEK[selected];
@@ -69,7 +71,8 @@ export default function Schedule() {
 
         {slots.map((b) => {
           const confirmed = b.status === 'Confirmed';
-          const who = b.forWho === 'me' ? b.clientName : `${b.forWho} · guardian ${b.clientName}`;
+          const clientName = b.clientName === CURRENT_CLIENT ? parentName : b.clientName;
+          const who = b.forWho === 'me' ? clientName : `${b.forWho} · guardian ${clientName}`;
           return (
             <Pressable
               key={b.id}
