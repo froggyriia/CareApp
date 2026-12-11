@@ -92,8 +92,15 @@ export default function BookingDetails() {
 
       {confirmed && (
         <View style={{ padding: 16 }}>
-          {/* Sera relié à l'écran de notation à l'étape suivante */}
-          <Button mode="contained" onPress={() => {}}>Rate this visit</Button>
+          {b.rating ? (
+            <Text variant="titleMedium" style={{ textAlign: 'center', color: '#B8860B' }}>
+              {'★'.repeat(b.rating)}{'☆'.repeat(5 - b.rating)}  You rated this visit
+            </Text>
+          ) : (
+            <Button mode="contained" onPress={() => router.push({ pathname: '/rate/[id]', params: { id: b.id } })}>
+              Rate this visit
+            </Button>
+          )}
         </View>
       )}
     </SafeAreaView>
