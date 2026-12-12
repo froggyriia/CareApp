@@ -7,9 +7,8 @@ import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { caregivers, getProfile } from '@/data/mock';
 import { useBookings } from '@/data/bookings-context';
 import { useFamily } from '@/data/family-context';
+import { MONTHS, WEEKDAYS, toISODate } from '@/data/dates';
 
-const WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
-const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 const TIMES = ['08:00', '10:00', '14:00', '17:00'];
 const ADD_ONS = [
   { id: 'meds', label: 'Medication reminders', price: 5 },
@@ -146,17 +145,16 @@ export default function RequestBooking() {
         <Button
           mode="contained"
           onPress={() => {
-            addBooking({
+            const bookingId = addBooking({
               caregiverName: c.name,
               service: chosen.label,
-              weekday: WEEKDAYS[date.getDay()],
-              day: date.getDate(),
+              date: toISODate(date),
               time,
               forWho: careFor,
               total,
               addOns: ADD_ONS.filter((a) => addOns.includes(a.id)).map((a) => a.label),
             });
-            router.push({ pathname: '/booking/sent', params: { id: c.id, when, total: String(total) } });
+            router.push({ pathname: '/booking/sent', params: { id: c.id, bookingId, when, total: String(total) } });
           }}>
           Continue to payment
         </Button>

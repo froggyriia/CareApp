@@ -5,7 +5,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { Avatar, Button, Card, Chip, Divider, IconButton, List, ProgressBar, Switch, Text } from 'react-native-paper';
 import { caregivers } from '@/data/mock';
-import { CURRENT_CLIENT, useBookings } from '@/data/bookings-context';
+import { CURRENT_CLIENT, isActive, useBookings } from '@/data/bookings-context';
 import { useFamily } from '@/data/family-context';
 
 const REWARD_EVERY = 5; // 1 free add-on every 5 confirmed bookings
@@ -26,7 +26,7 @@ export default function Profile() {
   const initials = parentName.split(' ').map((w) => w[0]).join('').slice(0, 2).toUpperCase();
 
   // TODO Firebase: bookings of the connected client
-  const myBookings = bookings.filter((b) => b.clientName === CURRENT_CLIENT);
+  const myBookings = bookings.filter((b) => b.clientName === CURRENT_CLIENT && isActive(b));
   const confirmed = myBookings.filter((b) => b.status === 'Confirmed');
   const totalSpent = confirmed.reduce((sum, b) => sum + b.total, 0);
 

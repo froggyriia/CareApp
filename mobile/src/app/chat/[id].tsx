@@ -5,7 +5,8 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { Avatar, IconButton, Text, TextInput } from 'react-native-paper';
 import { caregivers } from '@/data/mock';
 import { useChats } from '@/data/chats-context';
-import { CURRENT_CLIENT, useBookings } from '@/data/bookings-context';
+import { CURRENT_CLIENT, STATUS_COLORS, isActive, useBookings } from '@/data/bookings-context';
+import { formatShort } from '@/data/dates';
 
 export default function Chat() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -20,7 +21,7 @@ export default function Chat() {
   const firstName = c.name.split(' ')[0];
   const messages = conversations[c.id] ?? [];
   //reservation linked to this caregiver for the current client (if any)
-  const booking = bookings.find((b) => b.clientName === CURRENT_CLIENT && b.caregiverName === c.name);
+  const booking = bookings.find((b) => isActive(b) && b.clientName === CURRENT_CLIENT && b.caregiverName === c.name);
 
   const send = () => {
     const t = text.trim();
@@ -44,11 +45,11 @@ export default function Chat() {
         {booking && (
           <View style={styles.banner}>
             <Text variant="bodyMedium" style={{ flex: 1 }}>
-              Visit for {booking.forWho === 'me' ? 'you' : booking.forWho} · {booking.weekday} {booking.day}, {booking.time}
+              Visit for {booking.forWho === 'me' ? 'you' : booking.forWho} · {formatShort(booking.date)}, {booking.time}
             </Text>
             <Text
               variant="labelMedium"
-              style={[styles.status, { backgroundColor: booking.status === 'Confirmed' ? '#C5F1F4' : '#FFDF93' }]}>
+              style={[styles.status, { backgroundColor: STATUS_COLORS[booking.status] }]}>
               {booking.status}
             </Text>
           </View>

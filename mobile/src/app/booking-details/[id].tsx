@@ -3,7 +3,8 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Avatar, Button, Divider, IconButton, List, Text } from 'react-native-paper';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
-import { useBookings } from '@/data/bookings-context';
+import { STATUS_COLORS, useBookings } from '@/data/bookings-context';
+import { formatShort } from '@/data/dates';
 import { caregivers } from '@/data/mock';
 
 export default function BookingDetails() {
@@ -16,6 +17,7 @@ export default function BookingDetails() {
   const caregiverId = caregivers.find((x) => x.name === b.caregiverName)?.id;
   const initials = b.caregiverName.split(' ').map((w) => w[0]).join('');
   const confirmed = b.status === 'Confirmed';
+  const closed = b.status === 'Declined' || b.status === 'Cancelled' || b.status === 'Expired';
   const addOnsText = b.addOns && b.addOns.length > 0 ? ` + ${b.addOns.join(', ').toLowerCase()}` : '';
 
   const cancel = () =>
@@ -40,9 +42,9 @@ export default function BookingDetails() {
           <Avatar.Text label={initials} size={48} style={{ backgroundColor: '#FDDF91' }} color="#1D1B16" />
           <View style={{ flex: 1 }}>
             <Text variant="titleMedium">Visit with {b.caregiverName}</Text>
-            <Text variant="bodyMedium" style={styles.muted}>{b.weekday} {b.day} · {b.time} · for {b.forWho}</Text>
+            <Text variant="bodyMedium" style={styles.muted}>{formatShort(b.date)} · {b.time} · for {b.forWho}</Text>
           </View>
-          <Text variant="labelMedium" style={[styles.status, { backgroundColor: confirmed ? '#C5F1F4' : '#FFDF93' }]}>
+          <Text variant="labelMedium" style={[styles.status, { backgroundColor: STATUS_COLORS[b.status] }]}>
             {b.status}
           </Text>
         </View>
@@ -68,7 +70,7 @@ export default function BookingDetails() {
             <Text variant="titleMedium">€{b.total.toFixed(2)}</Text>
           </View>
           <Text variant="bodySmall" style={styles.muted}>
-            {confirmed ? 'Charged to Visa •• 4242' : 'Held on your card, not charged yet'}
+            {confirmed ? 'Charged to Visa •• 4242' : closed ? 'Hold released, nothing charged' : 'Held on your card, not charged yet'}
           </Text>
         </View>
 
@@ -80,12 +82,14 @@ export default function BookingDetails() {
             title={`Message ${firstName}`}
             left={(props) => <List.Icon {...props} icon="message-outline" />}
             onPress={() => caregiverId && router.push({ pathname: '/chat/[id]', params: { id: caregiverId } })}/>
-          <List.Item
-            title={confirmed ? 'Cancel booking' : 'Cancel request'}
-            titleStyle={{ color: '#BA1A1A' }}
-            left={(props) => <List.Icon {...props} icon="close-circle-outline" color="#BA1A1A" />}
-            onPress={cancel}
-          />
+          {!closed && (
+            <List.Item
+              title={confirmed ? 'Cancel booking' : 'Cancel request'}
+              titleStyle={{ color: '#BA1A1A' }}
+              left={(props) => <List.Icon {...props} icon="close-circle-outline" color="#BA1A1A" />}
+              onPress={cancel}
+            />
+          )}
           <Divider />
         </View>
       </ScrollView>
