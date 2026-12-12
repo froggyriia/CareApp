@@ -4,9 +4,11 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { Button, Text } from 'react-native-paper';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { caregivers } from '@/data/mock';
+import { useBookings } from '@/data/bookings-context';
 
 export default function RequestSent() {
-  const { id, when, total } = useLocalSearchParams<{ id: string; when: string; total: string }>();
+  const { id, bookingId, when, total } = useLocalSearchParams<{ id: string; bookingId: string; when: string; total: string }>();
+  const { cancelBooking } = useBookings();
   const c = caregivers.find((x) => x.id === id);
   const firstName = c?.name.split(' ')[0] ?? 'The caregiver';
 
@@ -48,7 +50,15 @@ export default function RequestSent() {
         <Button mode="outlined" onPress={() => router.push({ pathname: '/chat/[id]', params: { id } })}>
             Message {firstName}
         </Button>
-        <Button textColor="#BA1A1A" onPress={() => router.back()}>Cancel request</Button>
+        <Button
+          textColor="#BA1A1A"
+          onPress={() => {
+            //really cancel the request (hold released), then go back to the caregiver's profile
+            if (bookingId) cancelBooking(bookingId);
+            router.dismissTo({ pathname: '/caregiver/[id]', params: { id } });
+          }}>
+          Cancel request
+        </Button>
       </View>
     </SafeAreaView>
   );

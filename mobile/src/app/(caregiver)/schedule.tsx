@@ -3,11 +3,10 @@ import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Button, Text } from 'react-native-paper';
 import { router } from 'expo-router';
-import { CURRENT_CLIENT, useBookings, type Booking } from '@/data/bookings-context';
+import { CURRENT_CLIENT, isActive, useBookings, type Booking } from '@/data/bookings-context';
+import { MONTHS, WEEKDAYS, toISODate } from '@/data/dates';
 import { useFamily } from '@/data/family-context';
 
-const WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
-const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 
 //7 days starting today
 const WEEK = Array.from({ length: 7 }, (_, i) => {
@@ -33,7 +32,7 @@ export default function Schedule() {
 
   //TODO Firebase: only the bookings of the connected caregiver
   const slots = bookings
-    .filter((b) => b.day === date.getDate())
+    .filter((b) => isActive(b) && b.date === toISODate(date))
     .sort((a, b) => a.time.localeCompare(b.time));
 
   return (
@@ -48,7 +47,7 @@ export default function Schedule() {
         <View style={styles.week}>
           {WEEK.map((d, i) => {
             const isSelected = i === selected;
-            const hasVisit = bookings.some((b) => b.day === d.getDate());
+            const hasVisit = bookings.some((b) => isActive(b) && b.date === toISODate(d));
             return (
               <Pressable key={i} onPress={() => setSelected(i)} style={[styles.dayButton, isSelected && styles.daySelected]}>
                 <Text variant="bodySmall" style={isSelected ? styles.white : styles.muted}>{WEEKDAYS[d.getDay()]}</Text>
