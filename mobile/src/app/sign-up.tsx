@@ -4,6 +4,8 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Button, Checkbox, Divider, HelperText, IconButton, SegmentedButtons, Text, TextInput } from 'react-native-paper';
 import { useFamily } from '@/data/family-context';
+import { createUserWithEmailAndPassword, updateProfile } from 'firebase/auth'
+import { auth } from '@/firebaseConfig'
 
 export default function SignUp() {
   const { role: initialRole } = useLocalSearchParams<{ role?: string }>();
@@ -20,15 +22,21 @@ export default function SignUp() {
   const passwordValid = password.length >= 8;
   const canSubmit = name.trim() !== '' && emailValid && passwordValid && agreed;
 
-    const createAccount = () => {
-    //TODO : firebase to create account and store user info in database
-    if (role === 'client') {
-      setParentName(name.trim());
-      router.replace('/who-needs-care');
-    } else {
-      router.replace('/requests');
-    }
+  const createAccount = async () => {
+      try {
+        const userCredential = await createUserWithEmailAndPassword(auth, email, password)
+        updateProfile(userCredential.user, { displayName: name })
+        console.log("USER: ", userCredential)
+        router.replace('/who-needs-care');
+      } catch(error) {
+        console.log(error)
+      }
+        
   };
+
+  const signUpGoogle = () => {
+    console.log('Signup with Google')
+  }
 
   return (
     <SafeAreaView style={styles.screen}>
@@ -92,12 +100,12 @@ export default function SignUp() {
           <Divider style={{ flex: 1 }} />
         </View>
 
-        <Button mode="outlined" icon="google" onPress={() => {}}>Continue with Google</Button>
+        <Button mode="outlined" icon="google" onPress={() => signUpGoogle()}>Continue with Google</Button>
         <Button mode="outlined" icon="apple" onPress={() => {}}>Continue with Apple</Button>
 
         <View style={styles.signInRow}>
           <Text variant="bodyMedium">Already have an account?</Text>
-          <Button compact onPress={() => router.replace('/search')}>Sign in</Button>
+          <Button compact onPress={() => router.push('/sign-in')}>Sign in</Button>
         </View>
       </ScrollView>
     </SafeAreaView>
