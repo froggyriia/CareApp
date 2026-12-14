@@ -13,7 +13,7 @@ const REWARD_EVERY = 5; // 1 free add-on every 5 confirmed bookings
 // What the client loses by booking outside the app
 const PROTECTION = [
   { icon: 'shield-check-outline', title: 'Insured visits', text: 'Every visit booked in CareB is covered by our liability insurance.' },
-  { icon: 'cash-lock', title: 'Payment held until the visit', text: 'You are only charged once the caregiver checks out. Full refund if they do not show up.' },
+  { icon: 'cash-lock', title: 'Secure payment', text: 'Your card is only charged when the caregiver accepts. Free cancellation within their cancellation window, full refund if they cancel or do not show up.' },
   { icon: 'clipboard-text-clock-outline', title: 'Visit log', text: 'Check-in, check-out and notes for every visit, in one place.' },
   { icon: 'file-document-outline', title: 'Receipts', text: 'Download receipts for your insurer or tax return.' },
 ] as const;
