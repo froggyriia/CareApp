@@ -113,3 +113,76 @@ export const scheduleSlots: ScheduleSlot[] = [
   { id: 's4', day: 7, start: '14:00', end: '16:00', kind: 'plan', title: 'Paul G. - weekly plan', subtitle: 'Visit 1 of 5 this week - Gżira'},
   { id: 's5', day: 9, start: '14:00', end: '16:00', kind: 'plan', title: 'Paul G. - weekly plan', subtitle: 'Visit 3 of 5 this week - Gżira' },
 ];
+
+// caregiver profile setup, steps 1 to 5 (in waiting for firebase)
+export type PriceKey = 'once' | 'week' | 'month' | 'year';
+export type SetupPrice = { key: PriceKey; short: string; label: string; hint: string; enabled: boolean; amount: string };
+export type SetupAddOn = { name: string; enabled: boolean; amount: string };
+export type SetupDoc = { name: string; uploaded: boolean };
+export type CheckStatus = 'todo' | 'pending' | 'verified';
+
+export type CaregiverSetup = {
+  // step 1 : profile
+  name: string;
+  careType: CareType;
+  area: string;
+  phone: string;
+  languages: string[];
+  about: string;
+  // step 2 : experience & CV
+  years: string;
+  specialties: string[];
+  cvUploaded: boolean;
+  certificates: SetupDoc[];
+  // step 3 : prices
+  prices: SetupPrice[];
+  // step 4 : add-ons
+  addOns: SetupAddOn[];
+  // step 5 : verification
+  idCheck: CheckStatus;
+  conductCertificate: CheckStatus;
+  payouts: CheckStatus;
+};
+
+export const LANGUAGE_OPTIONS = ['English', 'Maltese', 'Italian', 'French', 'German', 'Polish'];
+
+export const SPECIALTY_OPTIONS: Record<CareType, string[]> = {
+  'Elderly care': ['Dementia support', 'Medication help', 'Mobility & transfers', 'Physio assistance', 'Night care', 'Personal care', 'Companionship'],
+  'Child care': ['Babysitting', 'Homework help', 'Autism support', 'ADHD support', 'Newborn care', 'School pick-up'],
+};
+
+// suggested add-ons, the caregiver can switch them on and set the price
+export const ADD_ON_OPTIONS: SetupAddOn[] = [
+  { name: 'Medication reminders', enabled: true, amount: '5' },
+  { name: 'Grocery run', enabled: true, amount: '8' },
+  { name: 'Light housekeeping', enabled: false, amount: '10' },
+  { name: 'Meal preparation', enabled: false, amount: '7' },
+  { name: 'Accompany to appointments', enabled: false, amount: '12' },
+];
+
+// demo caregiver (same person as Maria Borg in the client search)
+export const initialCaregiverSetup: CaregiverSetup = {
+  name: 'Maria Borg',
+  careType: 'Elderly care',
+  area: 'Sliema',
+  phone: '',
+  languages: ['English', 'Maltese'],
+  about: 'Registered care assistant. I help older adults stay independent at home: daily routines, medication reminders and company.',
+  years: '8',
+  specialties: ['Dementia support', 'Medication help'],
+  cvUploaded: false,
+  certificates: [
+    { name: 'Care Assistant Diploma (MQF 4)', uploaded: true },
+    { name: 'First Aid & CPR', uploaded: false },
+  ],
+  prices: [
+    { key: 'once', short: 'Once', label: 'One-time visit (3 h)', hint: 'A single visit', enabled: true, amount: '18' },
+    { key: 'week', short: 'Week', label: 'Per week', hint: 'Up to 5 visits a week', enabled: true, amount: '90' },
+    { key: 'month', short: 'Month', label: 'Per month', hint: 'Billed every month', enabled: true, amount: '320' },
+    { key: 'year', short: 'Year', label: 'Per year', hint: 'Billed once a year', enabled: false, amount: '3400' },
+  ],
+  addOns: ADD_ON_OPTIONS,
+  idCheck: 'todo',
+  conductCertificate: 'todo',
+  payouts: 'todo',
+};
