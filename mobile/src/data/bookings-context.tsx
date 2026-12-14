@@ -45,6 +45,8 @@ type BookingsContextValue = {
   declineBooking: (id: string) => void; //caregiver side
   cancelBooking: (id: string) => void;  //client side
   rateBooking: (id: string, rating: number) => void;
+  checkIn: (id: string) => void; //caregiver arrives
+  checkOut: (id: string) => void;  // caregiver leaves
 };
 
 const BookingsContext = createContext<BookingsContextValue | null>(null);
@@ -82,8 +84,16 @@ export function BookingsProvider({ children }: { children: ReactNode }) {
   const rateBooking = (id: string, rating: number) =>
     setBookings((prev) => prev.map((b) => (b.id === id ? { ...b, rating } : b)));
 
+  // current time as 'HH:mm'
+  const now = () => new Date().toTimeString().slice(0, 5);
+
+  const checkIn = (id: string) =>
+    setBookings((prev) => prev.map((b) => (b.id === id ? { ...b, checkedIn: now() } : b)));
+
+  const checkOut = (id: string) =>
+    setBookings((prev) => prev.map((b) => (b.id === id ? { ...b, checkedOut: now() } : b)));
   return (
-    <BookingsContext.Provider value={{ bookings, addBooking, confirmBooking, declineBooking, cancelBooking, rateBooking }}>
+    <BookingsContext.Provider value={{ bookings, addBooking, confirmBooking, declineBooking, cancelBooking, rateBooking, checkIn, checkOut }}>
       {children}
     </BookingsContext.Provider>
   );
