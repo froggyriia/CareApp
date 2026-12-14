@@ -75,7 +75,11 @@ export default function Schedule() {
           return (
             <Pressable
               key={b.id}
-              onPress={() => !confirmed && router.push('/requests')}
+              onPress={() =>
+                confirmed
+                ? router.push({ pathname: '/visit/[id]', params: { id: b.id}})
+                : router.push('/requests')
+              }
               style={[styles.slot, confirmed ? styles.visit : styles.pending]}>
               <View style={styles.times}>
                 <Text variant="bodyMedium">{b.time}</Text>
