@@ -30,7 +30,7 @@ export default function SignIn() {
     if (!userCredential) return;
     if (role === 'client') {
       if (userCredential?.user.displayName) setParentName(userCredential.user.displayName)
-      router.replace('/who-needs-care');
+      router.replace('/search');
     } else {
       router.replace('/requests');
     } 
