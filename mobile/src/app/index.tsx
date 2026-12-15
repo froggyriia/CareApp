@@ -52,7 +52,7 @@ export default function Welcome() {
 
       <SafeAreaView edges={['bottom']} style={styles.signInRow}>
         <Text variant="bodyMedium">Already have an account?</Text>
-        <Button compact onPress={() => router.replace('/search')}>Sign in</Button>
+        <Button compact onPress={() => router.push('/sign-in')}>Sign in</Button>
       </SafeAreaView>
     </View>
   );
