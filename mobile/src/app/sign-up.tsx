@@ -2,8 +2,11 @@ import { useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { Button, Checkbox, Divider, HelperText, IconButton, SegmentedButtons, Text, TextInput } from 'react-native-paper';
+import { Button, Checkbox, HelperText, IconButton, SegmentedButtons, Text, TextInput } from 'react-native-paper';
 import { useFamily } from '@/data/family-context';
+import { createUserWithEmailAndPassword, updateProfile } from 'firebase/auth'
+import { auth } from '@/firebaseConfig'
+import { useFirebaseError } from '@/hooks/use-firebase-error-handler';
 
 export default function SignUp() {
   const { role: initialRole } = useLocalSearchParams<{ role?: string }>();
@@ -14,20 +17,25 @@ export default function SignUp() {
   const [showPassword, setShowPassword] = useState(false);
   const [agreed, setAgreed] = useState(false);
   const { setParentName } = useFamily();
+  const { error, clearError, runWithErrorHandling } = useFirebaseError();
   
   //simple verification before activating the button
   const emailValid = email.includes('@') && email.includes('.');
   const passwordValid = password.length >= 8;
   const canSubmit = name.trim() !== '' && emailValid && passwordValid && agreed;
 
-    const createAccount = () => {
-    //TODO : firebase to create account and store user info in database
+  const createAccount = async () => {
+    clearError()
+    const userCredential = await runWithErrorHandling(() => createUserWithEmailAndPassword(auth, email, password))
+    if(!userCredential) return
+    await updateProfile(userCredential.user, { displayName: name })
     if (role === 'client') {
       setParentName(name.trim());
       router.replace('/who-needs-care');
     } else {
-      router.replace('/requests');
-    }
+      //new caregivers fill in their profile first 
+      router.replace({ pathname: '/caregiver-setup', params: { name: name.trim() } });
+    }      
   };
 
   return (
@@ -46,6 +54,7 @@ export default function SignUp() {
           ]}
         />
 
+        {error && <HelperText type='error'>{error}</HelperText>}
         <TextInput mode="outlined" label="Full name" value={name} onChangeText={setName} autoComplete="name" />
 
         <TextInput
@@ -86,18 +95,9 @@ export default function SignUp() {
           Create account
         </Button>
 
-        <View style={styles.orRow}>
-          <Divider style={{ flex: 1 }} />
-          <Text variant="bodyMedium" style={styles.muted}>or</Text>
-          <Divider style={{ flex: 1 }} />
-        </View>
-
-        <Button mode="outlined" icon="google" onPress={() => {}}>Continue with Google</Button>
-        <Button mode="outlined" icon="apple" onPress={() => {}}>Continue with Apple</Button>
-
         <View style={styles.signInRow}>
           <Text variant="bodyMedium">Already have an account?</Text>
-          <Button compact onPress={() => router.replace('/search')}>Sign in</Button>
+          <Button compact onPress={() => router.push('/sign-in')}>Sign in</Button>
         </View>
       </ScrollView>
     </SafeAreaView>
