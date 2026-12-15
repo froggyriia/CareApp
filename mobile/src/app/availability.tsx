@@ -52,9 +52,10 @@ export default function Availability() {
         <SafeAreaView style={styles.screen}>
             <View style={styles.topBar }>
                 <IconButton icon="arrow-left" onPress={() => router.back()} />
+                    <View>
                 <Text variant="titleLarge">Availability</Text>
                 <Text variant="bodySmall" style={styles.muted}>Profil setup</Text>
-                
+                </View>
             </View>
         
         <ScrollView contentContainerStyle={{ padding: 16, gap: 12 }}>

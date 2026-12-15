@@ -3,10 +3,9 @@ import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { SegmentedButtons, Text } from 'react-native-paper';
 import { router } from 'expo-router';
-import { CURRENT_CLIENT, useBookings, type Booking } from '@/data/bookings-context';
+import { CURRENT_CLIENT, STATUS_COLORS, isActive, useBookings, type Booking } from '@/data/bookings-context';
+import { MONTHS, WEEKDAYS, dayOf, toISODate, weekdayOf } from '@/data/dates';
 
-const WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
-const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 
 //14 days starting today
 const DAYS = Array.from({ length: 14 }, (_, i) => {
@@ -31,10 +30,14 @@ export default function Bookings() {
 
   //TODO Firebase: bookings of the connected client
   const mine = bookings.filter((b) => b.clientName === CURRENT_CLIENT);
-  const shown = mine.filter((b) => (tab === 'upcoming' ? b.status === 'Confirmed' : b.status === 'Waiting'));
+  //Requests tab also shows declined / expired requests, so the client knows what happened
+  const shown = mine.filter((b) =>
+    tab === 'upcoming' ? b.status === 'Confirmed' : b.status === 'Waiting' || b.status === 'Declined' || b.status === 'Expired',
+  );
 
   const date = DAYS[selected];
-  const daySlots = mine.filter((b) => b.day === date.getDate()).sort((a, b) => a.time.localeCompare(b.time));
+  const iso = toISODate(date);
+  const daySlots = mine.filter((b) => isActive(b) && b.date === iso).sort((a, b) => a.time.localeCompare(b.time));
 
   return (
     <SafeAreaView style={styles.screen} edges={['top']}>
@@ -57,7 +60,7 @@ export default function Bookings() {
             <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 6 }}>
               {DAYS.map((d, i) => {
                 const isSelected = i === selected;
-                const hasVisit = mine.some((b) => b.day === d.getDate());
+                const hasVisit = mine.some((b) => isActive(b) && b.date === toISODate(d));
                 return (
                   <Pressable key={i} onPress={() => setSelected(i)} style={[styles.dayButton, isSelected && styles.daySelected]}>
                     <Text variant="bodySmall" style={isSelected ? styles.white : styles.muted}>{WEEKDAYS[d.getDay()]}</Text>
@@ -106,8 +109,8 @@ export default function Bookings() {
             {shown.map((b) => (
               <Pressable key={b.id} style={styles.card} onPress={() => openDetails(b.id)}>
                 <View style={styles.date}>
-                  <Text variant="bodySmall">{b.weekday}</Text>
-                  <Text variant="titleLarge">{b.day}</Text>
+                  <Text variant="bodySmall">{weekdayOf(b.date)}</Text>
+                  <Text variant="titleLarge">{dayOf(b.date)}</Text>
                 </View>
                 <View style={{ flex: 1, gap: 2 }}>
                   <Text variant="titleMedium">{b.service} · {b.caregiverName}</Text>
@@ -117,7 +120,7 @@ export default function Bookings() {
                 </View>
                 <Text
                   variant="labelMedium"
-                  style={[styles.status, { backgroundColor: b.status === 'Confirmed' ? '#C5F1F4' : '#FFDF93' }]}>
+                  style={[styles.status, { backgroundColor: STATUS_COLORS[b.status] }]}>
                   {b.status}
                 </Text>
               </Pressable>

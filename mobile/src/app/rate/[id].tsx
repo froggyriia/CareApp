@@ -5,6 +5,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { Avatar, Button, Chip, IconButton, Text, TextInput } from 'react-native-paper';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { useBookings } from '@/data/bookings-context';
+import { formatShort } from '@/data/dates';
 
 const TAGS = ['Punctual', 'Kind', 'Professional', 'Clear communication', 'Great with kids'];
 
@@ -40,7 +41,7 @@ export default function RateVisit() {
         <View style={{ alignItems: 'center', gap: 8 }}>
           <Avatar.Text label={initials} size={64} style={{ backgroundColor: '#FDDF91' }} color="#1D1B16" />
           <Text variant="headlineSmall">How was {firstName}?</Text>
-          <Text variant="bodyMedium" style={styles.muted}>Visit for {b.forWho} · {b.weekday} {b.day}</Text>
+          <Text variant="bodyMedium" style={styles.muted}>Visit for {b.forWho} · {formatShort(b.date)}</Text>
 
           {/*5 start : we fill the stars up to the selected rating */}
           <View style={{ flexDirection: 'row' }}>

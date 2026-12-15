@@ -3,16 +3,17 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { Avatar, Button, Text } from 'react-native-paper';
 import { CURRENT_CLIENT, useBookings } from '@/data/bookings-context';
 import { useFamily } from '@/data/family-context';
+import { formatShort } from '@/data/dates';
 
-const PLATFORM_FEE = 0.1; // CareB garde 10 % de chaque paiement
+const PLATFORM_FEE = 0.1; // CareB keeps 10% of each payment
 const HOUR = 60 * 60 * 1000;
 const AVATAR_COLORS = ['#FDDF91', '#E7DDF6', '#C5F1F4', '#FED9D3'];
 
 export default function Requests() {
-  const { bookings, confirmBooking, cancelBooking } = useBookings();
+  const { bookings, confirmBooking, declineBooking } = useBookings();
   const { parentName } = useFamily();
   
-  //TODO Firebase : n'afficher que les demandes adressées au caregiver connecté
+  //TODO Firebase: only show the requests sent to the connected caregiver
   const requests = bookings.filter((b) => b.status === 'Waiting');
 
   return (
@@ -48,7 +49,7 @@ export default function Requests() {
 
               <View style={styles.row}>
                 <Text variant="bodyMedium" style={styles.muted}>When</Text>
-                <Text variant="bodyMedium">{r.weekday} {r.day}, {r.time}</Text>
+                <Text variant="bodyMedium">{formatShort(r.date)}, {r.time}</Text>
               </View>
               <View style={styles.row}>
                 <Text variant="bodyMedium" style={styles.muted}>Add-ons</Text>
@@ -60,7 +61,7 @@ export default function Requests() {
               </View>
 
               <View style={styles.buttons}>
-                <Button mode="outlined" style={{ flex: 1 }} onPress={() => cancelBooking(r.id)}>Decline</Button>
+                <Button mode="outlined" style={{ flex: 1 }} onPress={() => declineBooking(r.id)}>Decline</Button>
                 <Button mode="contained" style={{ flex: 1 }} onPress={() => confirmBooking(r.id)}>Accept</Button>
               </View>
             </View>

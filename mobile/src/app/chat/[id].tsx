@@ -1,17 +1,29 @@
-import { useRef, useState, type ComponentRef } from 'react';
+import { useEffect, useRef, useState, type ComponentRef } from 'react';
 import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Avatar, IconButton, Text, TextInput } from 'react-native-paper';
 import { caregivers } from '@/data/mock';
 import { useChats } from '@/data/chats-context';
-import { CURRENT_CLIENT, useBookings } from '@/data/bookings-context';
+import { CURRENT_CLIENT, STATUS_COLORS, isActive, useBookings } from '@/data/bookings-context';
+import { formatShort } from '@/data/dates';
+import { hideContactInfo } from '@/data/contact-filter';
+
 
 export default function Chat() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { conversations, sendMessage } = useChats();
   const { bookings } = useBookings();
   const [text, setText] = useState('');
+  const [notice, setNotice] = useState(false);
+  
+  //hide the notice after 5 seconds
+  useEffect(() => {
+    if (!notice) return;
+    const timer = setTimeout(() => setNotice(false), 5000);
+    return () => clearTimeout(timer);
+  }, [notice]);
+
   const scrollRef = useRef<ComponentRef<typeof ScrollView>>(null);
 
   const c = caregivers.find((x) => x.id === id);
@@ -20,12 +32,16 @@ export default function Chat() {
   const firstName = c.name.split(' ')[0];
   const messages = conversations[c.id] ?? [];
   //reservation linked to this caregiver for the current client (if any)
-  const booking = bookings.find((b) => b.clientName === CURRENT_CLIENT && b.caregiverName === c.name);
-
+  const booking = bookings.find((b) => isActive(b) && b.clientName === CURRENT_CLIENT && b.caregiverName === c.name);
+  //contact details can only be shared once the booking is confirmed
+  const canShareContact = booking?.status === 'Confirmed';
+  
   const send = () => {
     const t = text.trim();
     if (!t) return;
-    sendMessage(c.id, t);
+    const { text: safeText, hidden } = canShareContact ? { text: t, hidden: false } : hideContactInfo(t);
+    sendMessage(c.id, safeText);
+    setNotice(hidden);
     setText('');
   };
 
@@ -44,11 +60,11 @@ export default function Chat() {
         {booking && (
           <View style={styles.banner}>
             <Text variant="bodyMedium" style={{ flex: 1 }}>
-              Visit for {booking.forWho === 'me' ? 'you' : booking.forWho} · {booking.weekday} {booking.day}, {booking.time}
+              Visit for {booking.forWho === 'me' ? 'you' : booking.forWho} · {formatShort(booking.date)}, {booking.time}
             </Text>
             <Text
               variant="labelMedium"
-              style={[styles.status, { backgroundColor: booking.status === 'Confirmed' ? '#C5F1F4' : '#FFDF93' }]}>
+              style={[styles.status, { backgroundColor: STATUS_COLORS[booking.status] }]}>
               {booking.status}
             </Text>
           </View>
@@ -65,7 +81,7 @@ export default function Chat() {
           )}
           {messages.map((m) => (
             <View key={m.id} style={[styles.bubble, m.fromMe ? styles.mine : styles.theirs]}>
-              <Text variant="bodyLarge" style={{ color: m.fromMe ? '#FFFFFF' : '#1D1B16' }}>{m.text}</Text>
+              <Text variant="bodyLarge" style={{ color: m.fromMe ? '#FFFFFF' : '#1D1B16' }}>{m.fromMe || canShareContact ? m.text : hideContactInfo(m.text).text}</Text>
               <Text variant="labelSmall" style={{ color: m.fromMe ? '#F5EEDE' : '#5C5646', alignSelf: 'flex-end' }}>
                 {m.time}
               </Text>
@@ -73,6 +89,12 @@ export default function Chat() {
           ))}
         </ScrollView>
 
+        {notice && (
+          <Text variant="bodySmall" style={styles.notice}>
+            For your safety, phone numbers and email addresses are hidden until your booking is confirmed.
+          </Text>
+        )}
+        
         <View style={styles.inputBar}>
           <TextInput
             mode="outlined"
@@ -109,4 +131,5 @@ const styles = StyleSheet.create({
   mine: { alignSelf: 'flex-end', backgroundColor: '#755A00', borderBottomRightRadius: 4 },
   theirs: { alignSelf: 'flex-start', backgroundColor: '#F5EEDE', borderBottomLeftRadius: 4 },
   inputBar: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 12, paddingVertical: 8 },
+  notice: { marginHorizontal: 16, padding:8, borderRadius: 8, backgroundColor: '#C5F1F4', color: '#1D706D'},
 });

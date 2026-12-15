@@ -5,7 +5,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { Avatar, Button, Card, Chip, Divider, IconButton, List, ProgressBar, Switch, Text } from 'react-native-paper';
 import { caregivers } from '@/data/mock';
-import { CURRENT_CLIENT, useBookings } from '@/data/bookings-context';
+import { CURRENT_CLIENT, isActive, useBookings } from '@/data/bookings-context';
 import { useFamily } from '@/data/family-context';
 
 const REWARD_EVERY = 5; // 1 free add-on every 5 confirmed bookings
@@ -13,7 +13,7 @@ const REWARD_EVERY = 5; // 1 free add-on every 5 confirmed bookings
 // What the client loses by booking outside the app
 const PROTECTION = [
   { icon: 'shield-check-outline', title: 'Insured visits', text: 'Every visit booked in CareB is covered by our liability insurance.' },
-  { icon: 'cash-lock', title: 'Payment held until the visit', text: 'You are only charged once the caregiver checks out. Full refund if they do not show up.' },
+  { icon: 'cash-lock', title: 'Secure payment', text: 'Your card is only charged when the caregiver accepts. Free cancellation within their cancellation window, full refund if they cancel or do not show up.' },
   { icon: 'clipboard-text-clock-outline', title: 'Visit log', text: 'Check-in, check-out and notes for every visit, in one place.' },
   { icon: 'file-document-outline', title: 'Receipts', text: 'Download receipts for your insurer or tax return.' },
 ] as const;
@@ -26,7 +26,7 @@ export default function Profile() {
   const initials = parentName.split(' ').map((w) => w[0]).join('').slice(0, 2).toUpperCase();
 
   // TODO Firebase: bookings of the connected client
-  const myBookings = bookings.filter((b) => b.clientName === CURRENT_CLIENT);
+  const myBookings = bookings.filter((b) => b.clientName === CURRENT_CLIENT && isActive(b));
   const confirmed = myBookings.filter((b) => b.status === 'Confirmed');
   const totalSpent = confirmed.reduce((sum, b) => sum + b.total, 0);
 
