@@ -1,4 +1,4 @@
-import { ScrollView, StyleSheet, View } from "react-native";
+import { ScrollView, StyleSheet, View, Linking } from "react-native";
 import { router, useLocalSearchParams } from "expo-router";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Avatar, Button, Chip, IconButton, Text } from "react-native-paper";
@@ -49,6 +49,12 @@ export default function Visit() {
         if (c) router.push({ pathname: '/caregiver-chat/[id]', params: { id: c.id}});
     };
 
+    //open the area in Google Maps (app if installed, otherwise the browser)
+    const openMap = () => {
+        const query = encodeURIComponent(`${area}, Malta`);
+        Linking.openURL(`https://www.google.com/maps/search/?api=1&query=${query}`);
+    };
+
     const cancel = () => {
         //TODO firebase/stripe : full refund to the client
         cancelBooking(b.id)
@@ -92,8 +98,7 @@ export default function Visit() {
             <Text variant="titleSmall">{area}</Text>
             <Text variant="bodySmall" style={styles.muted}>Entrance code shared in chat</Text>
           </View>
-          {/* TODO : open the address in Maps */}
-          <Button compact onPress={() => {}}>Open map</Button>
+          <Button compact onPress={openMap} disabled= {!isDemoClient}>Open map</Button>
         </View>
 
         <View style={styles.card}>
