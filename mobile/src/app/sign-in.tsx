@@ -2,10 +2,11 @@ import { useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { Button, IconButton, SegmentedButtons, Text, TextInput } from 'react-native-paper';
+import { Button, IconButton, SegmentedButtons, Text, TextInput, HelperText } from 'react-native-paper';
 import { signInWithEmailAndPassword } from 'firebase/auth'
 import { auth } from '@/firebaseConfig'
 import { useFamily } from '@/data/family-context';
+import { useFirebaseError } from '@/hooks/use-firebase-error-handler';
 
 export default function SignIn() {
   const { role: initialRole } = useLocalSearchParams<{ role?: string }>();
@@ -14,26 +15,25 @@ export default function SignIn() {
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const { setParentName } = useFamily();
+  const { error, clearError, runWithErrorHandling } = useFirebaseError();
   
   //simple verification before activating the button
   const emailValid = email.includes('@') && email.includes('.');
 
   const signIn = async () => {
-      try {
-        const userCredential = await signInWithEmailAndPassword(
-          auth,
-          email.trim(),
-          password
-        );
-        if (userCredential.user.displayName) {
-          setParentName(userCredential.user.displayName)
-        }
-        console.log("USER: ", userCredential)
-        router.replace('/who-needs-care');
-      } catch(error) {
-        console.log(error)
-      }
-        
+    clearError()
+    const userCredential = await runWithErrorHandling(() => signInWithEmailAndPassword(
+      auth,
+      email.trim(),
+      password
+    ));
+    if (!userCredential) return;
+    if (role === 'client') {
+      if (userCredential?.user.displayName) setParentName(userCredential.user.displayName)
+      router.replace('/who-needs-care');
+    } else {
+      router.replace('/requests');
+    } 
   };
 
   return (
@@ -41,7 +41,7 @@ export default function SignIn() {
       <IconButton icon="arrow-left" onPress={() => router.back()} />
 
       <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
-        <Text variant="headlineMedium">Create your account</Text>
+        <Text variant="headlineMedium">Sign In</Text>
 
         <SegmentedButtons
           value={role}
@@ -51,6 +51,8 @@ export default function SignIn() {
             { value: 'caregiver', label: "I'm a caregiver" },
           ]}
         />
+
+        {error && <HelperText type='error'>{error}</HelperText>}
 
         <TextInput
           mode="outlined"

@@ -6,6 +6,7 @@ import { Button, Checkbox, Divider, HelperText, IconButton, SegmentedButtons, Te
 import { useFamily } from '@/data/family-context';
 import { createUserWithEmailAndPassword, updateProfile } from 'firebase/auth'
 import { auth } from '@/firebaseConfig'
+import { useFirebaseError } from '@/hooks/use-firebase-error-handler';
 
 export default function SignUp() {
   const { role: initialRole } = useLocalSearchParams<{ role?: string }>();
@@ -16,6 +17,7 @@ export default function SignUp() {
   const [showPassword, setShowPassword] = useState(false);
   const [agreed, setAgreed] = useState(false);
   const { setParentName } = useFamily();
+  const { error, clearError, runWithErrorHandling } = useFirebaseError();
   
   //simple verification before activating the button
   const emailValid = email.includes('@') && email.includes('.');
@@ -23,15 +25,16 @@ export default function SignUp() {
   const canSubmit = name.trim() !== '' && emailValid && passwordValid && agreed;
 
   const createAccount = async () => {
-      try {
-        const userCredential = await createUserWithEmailAndPassword(auth, email, password)
-        updateProfile(userCredential.user, { displayName: name })
-        console.log("USER: ", userCredential)
-        router.replace('/who-needs-care');
-      } catch(error) {
-        console.log(error)
-      }
-        
+    clearError()
+    const userCredential = await runWithErrorHandling(() => createUserWithEmailAndPassword(auth, email, password))
+    if(!userCredential) return
+    await updateProfile(userCredential.user, { displayName: name })
+    if (role === 'client') {
+      setParentName(name.trim());
+      router.replace('/who-needs-care');
+    } else {
+      router.replace('/requests');
+    }      
   };
 
   const signUpGoogle = () => {
@@ -54,6 +57,7 @@ export default function SignUp() {
           ]}
         />
 
+        {error && <HelperText type='error'>{error}</HelperText>}
         <TextInput mode="outlined" label="Full name" value={name} onChangeText={setName} autoComplete="name" />
 
         <TextInput
