@@ -5,6 +5,7 @@ export type Message = { id: string; fromMe: boolean; text: string; time: string 
 type ChatsContextValue = {
   conversations: Record<string, Message[]>; //key = caregiverId, value = array of messages (e.g. 'mb' for Maria Borg)
   sendMessage: (caregiverId: string, text: string) => void;
+  replyAsCaregiver: (caregiverId: string, text: string) => void; //caregiver side no auto-reply
 };
 
 const ChatsContext = createContext<ChatsContextValue | null>(null);
@@ -35,7 +36,10 @@ export function ChatsProvider({ children }: { children: ReactNode }) {
     );
   };
 
-  return <ChatsContext.Provider value={{ conversations, sendMessage }}>{children}</ChatsContext.Provider>;
+  // message written by the caregiver (shown on the left in the client chat)
+  const replyAsCaregiver = (caregiverId: string, text: string) =>
+    addMessage(caregiverId, {id: String(Date.now()), fromMe: false, text, time: now() });
+  return <ChatsContext.Provider value={{ conversations, sendMessage, replyAsCaregiver }}>{children}</ChatsContext.Provider>;
 }
 
 export function useChats() {

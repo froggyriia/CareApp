@@ -5,6 +5,7 @@ import { Avatar, Button, Chip, IconButton, Text } from "react-native-paper";
 import { CURRENT_CLIENT, useBookings, type Booking } from "@/data/bookings-context";
 import { formatShort } from "@/data/dates";
 import { useFamily } from "@/data/family-context";
+import { caregivers } from "@/data/mock";
 
 const PLATFORM_FEE = 0.1 //CareB keeps 10% of each payment
 
@@ -41,6 +42,12 @@ export default function Visit() {
     const needs = [...(child?.needs ?? []), ... (b.addOns ??[])];
     const area = isDemoClient ? family.area : 'Shared after confirmation';
     const earnings = (b.total * (1 - PLATFORM_FEE)).toFixed(2);
+
+// the conversation is stored under the caregiver's side
+    const openChat = () => {
+        const c = caregivers.find((x) => x.name === b.caregiverName);
+        if (c) router.push({ pathname: '/caregiver-chat/[id]', params: { id: c.id}});
+    };
 
     const cancel = () => {
         //TODO firebase/stripe : full refund to the client
@@ -119,8 +126,7 @@ export default function Visit() {
           <Text variant="titleMedium">€{earnings}</Text>
         </View>
 
-        {/* TODO : open the chat with the client (caregiver side chat not done yet) */}
-        <Button mode="outlined" icon="message-outline" onPress={() => {}}>Message {clientName}</Button>
+        <Button mode="outlined" icon="message-outline" onPress={openChat}>Message {clientName}</Button>
 
         {!b.checkedIn && (
           <Button icon="close" textColor="#BA1A1A" onPress={cancel}>
