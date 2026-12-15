@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { Button, Checkbox, Divider, HelperText, IconButton, SegmentedButtons, Text, TextInput } from 'react-native-paper';
+import { Button, Checkbox, HelperText, IconButton, SegmentedButtons, Text, TextInput } from 'react-native-paper';
 import { useFamily } from '@/data/family-context';
 import { createUserWithEmailAndPassword, updateProfile } from 'firebase/auth'
 import { auth } from '@/firebaseConfig'
@@ -33,13 +33,10 @@ export default function SignUp() {
       setParentName(name.trim());
       router.replace('/who-needs-care');
     } else {
-      router.replace('/requests');
+      //new caregivers fill in their profile first 
+      router.replace({ pathname: '/caregiver-setup', params: { name: name.trim() } });
     }      
   };
-
-  const signUpGoogle = () => {
-    console.log('Signup with Google')
-  }
 
   return (
     <SafeAreaView style={styles.screen}>
@@ -97,15 +94,6 @@ export default function SignUp() {
         <Button mode="contained" disabled={!canSubmit} onPress={createAccount}>
           Create account
         </Button>
-
-        <View style={styles.orRow}>
-          <Divider style={{ flex: 1 }} />
-          <Text variant="bodyMedium" style={styles.muted}>or</Text>
-          <Divider style={{ flex: 1 }} />
-        </View>
-
-        <Button mode="outlined" icon="google" onPress={() => signUpGoogle()}>Continue with Google</Button>
-        <Button mode="outlined" icon="apple" onPress={() => {}}>Continue with Apple</Button>
 
         <View style={styles.signInRow}>
           <Text variant="bodyMedium">Already have an account?</Text>
