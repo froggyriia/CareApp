@@ -1,16 +1,17 @@
 import { useState } from 'react';
-import { ScrollView, StyleSheet, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { router } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { Avatar, Button, Card, Chip, Divider, IconButton, List, ProgressBar, Switch, Text } from 'react-native-paper';
-import { caregivers } from '@/data/mock';
+import { caregivers, type Caregiver } from '@/data/mock';
 import { CURRENT_CLIENT, isActive, useBookings } from '@/data/bookings-context';
 import { useFamily } from '@/data/family-context';
+import { useFavorites } from '@/data/favorites';
 
-const REWARD_EVERY = 5; // 1 free add-on every 5 confirmed bookings
+const REWARD_EVERY = 5; //1 free add-on every 5 confirmed bookings
 
-// What the client loses by booking outside the app
+//what the client loses by booking outside the app
 const PROTECTION = [
   { icon: 'shield-check-outline', title: 'Insured visits', text: 'Every visit booked in CareB is covered by our liability insurance.' },
   { icon: 'cash-lock', title: 'Secure payment', text: 'Your card is only charged when the caregiver accepts. Free cancellation within their cancellation window, full refund if they cancel or do not show up.' },
@@ -18,24 +19,55 @@ const PROTECTION = [
   { icon: 'file-document-outline', title: 'Receipts', text: 'Download receipts for your insurer or tax return.' },
 ] as const;
 
+// one caregiver line: tap to open the profile, message, or book
+function CarerRow({ c, subtitle, action, first }: { c: Caregiver; subtitle: string; action: string; first: boolean }) {
+  return (
+    <View>
+      {!first && <Divider />}
+      <Pressable
+        style={styles.carerRow}
+        onPress={() => router.push({ pathname: '/caregiver/[id]', params: { id: c.id } })}>
+        <Avatar.Text label={c.initials} size={44} style={{ backgroundColor: c.avatarColor }} color="#1D1B16" />
+        <View style={{ flex: 1 }}>
+          <Text variant="titleSmall">{c.name}</Text>
+          <Text variant="bodySmall" style={styles.muted}>{subtitle}</Text>
+        </View>
+        <IconButton
+          icon="message-outline"
+          onPress={() => router.push({ pathname: '/chat/[id]', params: { id: c.id } })}
+        />
+        <Button
+          mode="contained-tonal"
+          compact
+          onPress={() => router.push({ pathname: '/booking/[id]', params: { id: c.id } })}>
+          {action}
+        </Button>
+      </Pressable>
+    </View>
+  );
+}
+
 export default function Profile() {
   const { bookings } = useBookings();
   const { who, children, area, parentName } = useFamily();
   const [notifications, setNotifications] = useState(true);
-
+  const favorites = useFavorites();
   const initials = parentName.split(' ').map((w) => w[0]).join('').slice(0, 2).toUpperCase();
 
-  // TODO Firebase: bookings of the connected client
+  //TODO Firebase: bookings of the connected client
   const myBookings = bookings.filter((b) => b.clientName === CURRENT_CLIENT && isActive(b));
   const confirmed = myBookings.filter((b) => b.status === 'Confirmed');
   const totalSpent = confirmed.reduce((sum, b) => sum + b.total, 0);
 
-  // Caregivers the client has already booked
-  const myCaregivers = caregivers
-    .map((c) => ({ c, visits: myBookings.filter((b) => b.caregiverName === c.name) }))
+  //caregivers the client already had a confirmed visit with
+  const booked = caregivers
+    .map((c) => ({ c, visits: confirmed.filter((b) => b.caregiverName === c.name) }))
     .filter((x) => x.visits.length > 0);
 
-  // People in care, from "Who needs care?"
+  //saved with the heart but never booked (a booked one stays in "Booked before")
+  const saved = caregivers.filter((c) => favorites.includes(c.id) && !booked.some((x) => x.c.id === c.id));
+  
+  //people in care, from "Who needs care?"
   const careProfiles = [
     ...(who !== 'child' ? [{ name: 'Me', needs: [] as string[] }] : []),
     ...(who !== 'me' ? children.map((k) => ({ name: k.firstName, needs: k.needs })) : []),
@@ -47,7 +79,7 @@ export default function Profile() {
   return (
     <SafeAreaView style={styles.screen} edges={['top']}>
       <ScrollView contentContainerStyle={styles.content}>
-        {/* Header */}
+        {/*Header*/}
         <View style={styles.header}>
           <Avatar.Text label={initials || '?'} size={64} style={{ backgroundColor: '#FFDF93' }} color="#1D1B16" />
           <View style={{ flex: 1, gap: 4 }}>
@@ -59,44 +91,43 @@ export default function Profile() {
           </View>
         </View>
 
-        {/* My caregivers: book again in one tap */}
-        <Text variant="titleMedium" style={styles.section}>Your caregivers</Text>
+                {/* Caregivers already booked: book again in one tap */}
+        <Text variant="titleMedium" style={styles.section}>Booked before</Text>
         <Card mode="contained" style={styles.card}>
-          {myCaregivers.length === 0 ? (
+          {booked.length === 0 ? (
             <Card.Content>
               <Text variant="bodyMedium" style={styles.muted}>
-                Caregivers you book will appear here, so you can book them again in one tap.
+                Caregivers you've had a visit with will appear here, so you can book them again in one tap.
               </Text>
             </Card.Content>
           ) : (
-            myCaregivers.map(({ c, visits }, i) => (
-              <View key={c.id}>
-                {i > 0 && <Divider />}
-                <View style={styles.carerRow}>
-                  <Avatar.Text label={c.initials} size={44} style={{ backgroundColor: c.avatarColor }} color="#1D1B16" />
-                  <View style={{ flex: 1 }}>
-                    <Text variant="titleSmall">{c.name}</Text>
-                    <Text variant="bodySmall" style={styles.muted}>
-                      {visits.length} booking{visits.length > 1 ? 's' : ''} · {c.specialty}
-                    </Text>
-                  </View>
-                  <IconButton
-                    icon="message-outline"
-                    onPress={() => router.push({ pathname: '/chat/[id]', params: { id: c.id } })}
-                  />
-                  <Button
-                    mode="contained-tonal"
-                    compact
-                    onPress={() => router.push({ pathname: '/booking/[id]', params: { id: c.id } })}>
-                    Book again
-                  </Button>
-                </View>
-              </View>
+            booked.map(({ c, visits }, i) => (
+              <CarerRow
+                key={c.id}
+                c={c}
+                first={i === 0}
+                subtitle={`${visits.length} visit${visits.length > 1 ? 's' : ''} · ${c.specialty}`}
+                action="Book again"
+              />
             ))
           )}
         </Card>
 
-        {/* Care profiles: shared with the caregiver at each booking */}
+        {/* Saved with the heart in Search */}
+        <Text variant="titleMedium" style={styles.section}>Saved caregivers</Text>
+        <Card mode="contained" style={styles.card}>
+          {saved.length === 0 ? (
+            <Card.Content>
+              <Text variant="bodyMedium" style={styles.muted}>Tap ♡ on a caregiver in Search to save them here.</Text>
+            </Card.Content>
+          ) : (
+            saved.map((c, i) => (
+              <CarerRow key={c.id} c={c} first={i === 0} subtitle={`${c.careType} · ${c.specialty}`} action="Book" />
+            ))
+          )}
+        </Card>
+
+        {/*Care profiles: shared with the caregiver at each booking*/}
         <View style={styles.sectionRow}>
           <Text variant="titleMedium">Care profiles</Text>
           <Button compact onPress={() => router.push('/who-needs-care')}>Edit</Button>
@@ -128,7 +159,7 @@ export default function Profile() {
           </Card.Content>
         </Card>
 
-        {/* CareB protection: what you lose outside the app */}
+        {/*CareB protection: what you lose outside the app*/}
         <Card mode="contained" style={[styles.card, { backgroundColor: '#C5F1F4' }]}>
           <Card.Content style={{ gap: 12 }}>
             <Text variant="titleMedium">Your CareB protection</Text>
@@ -193,12 +224,14 @@ export default function Profile() {
             title="Privacy & data"
             left={(props) => <List.Icon {...props} icon="shield-account-outline" />}
             right={(props) => <List.Icon {...props} icon="chevron-right" />}
+            onPress={() => router.push('/privacy')}
           />
           <Divider />
           <List.Item
             title="Help & support"
             left={(props) => <List.Icon {...props} icon="help-circle-outline" />}
             right={(props) => <List.Icon {...props} icon="chevron-right" />}
+            onPress={() => router.push('/help')}
           />
         </Card>
 
