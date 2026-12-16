@@ -4,6 +4,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { Avatar, Button, Divider, IconButton, Text } from 'react-native-paper';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { caregivers, getProfile } from '@/data/mock';
+import { toggleFavorite, useFavorites } from '@/data/favorites';
 
 function Badge({ label }: { label: string }) {
   return (
@@ -16,6 +17,7 @@ function Badge({ label }: { label: string }) {
 
 export default function CaregiverProfile() {
   const { id } = useLocalSearchParams<{ id: string }>();
+  const favorites = useFavorites();
   const c = caregivers.find((x) => x.id === id);
   if (!c) return <Text style={{ padding: 24 }}>Caregiver not found</Text>;
   const p = getProfile(c.id);
@@ -24,7 +26,11 @@ export default function CaregiverProfile() {
     <SafeAreaView style={styles.screen}>
       <View style={styles.topBar}>
         <IconButton icon="arrow-left" onPress={() => router.back()} />
-        <IconButton icon="heart-outline" onPress={() => {}} />
+        <IconButton
+          icon={favorites.includes(c.id) ? 'heart' : 'heart-outline'}
+          iconColor={favorites.includes(c.id) ? '#BA1A1A' : '#1D1B16'}
+          onPress={() => toggleFavorite(c.id)}
+        />
       </View>
 
       <ScrollView contentContainerStyle={{ padding: 16, gap: 20 }}>

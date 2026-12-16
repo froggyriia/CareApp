@@ -1,11 +1,14 @@
 import { Pressable, StyleSheet, View } from 'react-native';
-import { Avatar, Text } from 'react-native-paper';
+import { Avatar, IconButton, Text } from 'react-native-paper';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import type { Caregiver } from '@/data/mock';
+import { toggleFavorite, useFavorites } from '@/data/favorites';
 
 type Props = { caregiver: Caregiver; onPress?: () => void };
 
 export function CaregiverCard({ caregiver: c, onPress }: Props) {
+  const saved = useFavorites().includes(c.id);
+
   return (
     <Pressable onPress={onPress} style={styles.card}>
       <Avatar.Text label={c.initials} size={56} style={{ backgroundColor: c.avatarColor }} color="#1D1B16" />
@@ -22,7 +25,15 @@ export function CaregiverCard({ caregiver: c, onPress }: Props) {
         </View>
         <Text variant="labelLarge">{c.priceFrom}</Text>
       </View>
-      <MaterialCommunityIcons name="heart-outline" size={24} color="#1D1B16" />
+      {/* save / unsave the caregiver, without opening the profile */}
+      <IconButton
+        icon={saved ? 'heart' : 'heart-outline'}
+        iconColor={saved ? '#BA1A1A' : '#1D1B16'}
+        size={24}
+        style={{ margin: 0 }}
+        onPress={() => toggleFavorite(c.id)}
+        accessibilityLabel={saved ? `Remove ${c.name} from saved caregivers` : `Save ${c.name}`}
+      />
     </Pressable>
   );
 }
