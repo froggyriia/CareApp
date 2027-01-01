@@ -1,0 +1,211 @@
+rules_version = '2';
+
+// Everything not listed here is denied (e.g. the processed Stripe events).
+// The server uses the Admin SDK, which bypasses these rules.
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() { return request.auth != null; }
+    function isMe(uid) { return signedIn() && request.auth.uid == uid; }
+    // custom claim set by the server, can't be faked from the app
+    function isAdmin() { return signedIn() && request.auth.token.get('admin', false) == true; }
+    function changed() { return request.resource.data.diff(resource.data).affectedKeys(); }
+    function userPath(uid) { return /databases/$(database)/documents/users/$(uid); }
+    function caregiverPath(uid) { return /databases/$(database)/documents/caregivers/$(uid); }
+
+    // ---------- private profile ----------
+    match /users/{uid} {
+      // what the owner can change. role, email, createdAt and stripe* are left out on purpose
+      function editable() {
+        return ['name', 'phone', 'area', 'pushTokens', 'notificationsEnabled', 'who', 'children',
+                'emergencyContact', 'favorites'];
+      }
+
+      allow read: if isMe(uid) || isAdmin();
+
+      allow create: if isMe(uid)
+        && request.resource.data.keys().hasAll(['role', 'name', 'email', 'createdAt'])
+        && request.resource.data.keys().hasOnly(editable().concat(['role', 'email', 'createdAt']))
+        && request.resource.data.role in ['client', 'caregiver']
+        && request.resource.data.name is string
+        && request.resource.data.email == request.auth.token.email
+        && request.resource.data.createdAt == request.time;
+
+      allow update: if isMe(uid)
+        && changed().hasOnly(editable())
+        && request.resource.data.name is string;
+
+      match /certificates/{id} {
+        allow read: if isMe(uid) || isAdmin();
+        allow create: if isMe(uid)
+          && get(userPath(uid)).data.role == 'caregiver'
+          && request.resource.data.keys().hasOnly(['title', 'fileUrl', 'status', 'uploadedAt'])
+          && request.resource.data.title is string
+          && request.resource.data.fileUrl is string
+          && request.resource.data.status == 'in_review'
+          && request.resource.data.uploadedAt == request.time;
+        allow update: if isAdmin()
+          && changed().hasOnly(['status', 'rejectionReason', 'reviewedAt'])
+          && request.resource.data.status in ['in_review', 'approved', 'rejected'];
+        allow delete: if isMe(uid);
+      }
+    }
+
+    // ---------- public caregiver profile ----------
+    match /caregivers/{uid} {
+      function editable() {
+        return ['name', 'careType', 'area', 'photoUrl', 'about', 'yearsExperience', 'specializations', 'languages',
+                'prices', 'addOns', 'freeCancellationHours', 'lateCancellationFee', 'availability'];
+      }
+      function validFees() {
+        let d = request.resource.data;
+        return d.get('freeCancellationHours', 0) is int && d.get('freeCancellationHours', 0) >= 0
+          && d.get('lateCancellationFee', 0) is int && d.get('lateCancellationFee', 0) >= 0;
+      }
+
+      // search has to filter on both fields, otherwise the query is refused
+      allow read: if isMe(uid) || isAdmin()
+        || (signedIn() && resource.data.verificationStatus == 'approved' && resource.data.chargesEnabled == true);
+
+      // getAfter: users/{uid} is created in the same batch
+      allow create: if isMe(uid)
+        && getAfter(userPath(uid)).data.role == 'caregiver'
+        && request.resource.data.keys().hasOnly(editable().concat(
+             ['verificationStatus', 'chargesEnabled', 'rating', 'reviewCount', 'cancellationCount']))
+        && request.resource.data.name is string
+        && request.resource.data.verificationStatus == 'pending'
+        && request.resource.data.chargesEnabled == false
+        && request.resource.data.rating == 0
+        && request.resource.data.reviewCount == 0
+        && request.resource.data.cancellationCount == 0
+        && validFees();
+
+      allow update: if (isMe(uid) && changed().hasOnly(editable()) && validFees())
+        || (isAdmin() && changed().hasOnly(['verificationStatus'])
+            && request.resource.data.verificationStatus in ['pending', 'approved', 'rejected']);
+    }
+
+    // ---------- bookings ----------
+    match /bookings/{id} {
+      function validRequest() {
+        let d = request.resource.data;
+        let c = get(caregiverPath(d.caregiverId)).data;
+        return d.keys().hasAll(['clientId', 'caregiverId', 'clientName', 'caregiverName', 'forWho', 'service', 'date',
+                                'time', 'addOns', 'status', 'createdAt', 'amount', 'currency',
+                                'lateCancellationFee', 'freeCancellationHours'])
+          // no payment field: those are written by the server
+          && d.keys().hasOnly(['clientId', 'caregiverId', 'clientName', 'caregiverName', 'childFirstName', 'careNeeds',
+                               'emergencyContact', 'forWho', 'service', 'date', 'time', 'addOns', 'notes', 'status',
+                               'createdAt', 'amount', 'currency', 'lateCancellationFee', 'freeCancellationHours'])
+          && d.status == 'Waiting'
+          && d.createdAt == request.time
+          && d.date.matches('[0-9]{4}-[0-9]{2}-[0-9]{2}')
+          && d.time.matches('[0-9]{2}:[0-9]{2}')
+          && d.amount is int && d.amount > 0
+          && d.currency == 'eur'
+          && c.verificationStatus == 'approved'
+          && c.chargesEnabled == true
+          && d.caregiverName == c.name
+          && d.lateCancellationFee == c.get('lateCancellationFee', 0)
+          && d.freeCancellationHours == c.get('freeCancellationHours', 0);
+      }
+
+      // the caregiver answers within 24 h
+      function answers() {
+        return isMe(resource.data.caregiverId)
+          && resource.data.status == 'Waiting'
+          && request.time < resource.data.createdAt + duration.value(24, 'h')
+          && changed().hasOnly(['status'])
+          && request.resource.data.status in ['Confirmed', 'Declined'];
+      }
+
+      // the client cancels before the answer: no fee.
+      // Cancelling a confirmed booking can cost a fee, so it goes through the server
+      function cancelsRequest() {
+        return isMe(resource.data.clientId)
+          && resource.data.status == 'Waiting'
+          && changed().hasOnly(['status', 'cancelledBy', 'cancelledAt'])
+          && request.resource.data.status == 'Cancelled'
+          && request.resource.data.cancelledBy == 'client'
+          && request.resource.data.cancelledAt == request.time;
+      }
+
+      function checksIn() {
+        return isMe(resource.data.caregiverId)
+          && resource.data.status == 'Confirmed'
+          && !('checkedInAt' in resource.data)
+          && changed().hasOnly(['checkedInAt'])
+          && request.resource.data.checkedInAt == request.time;
+      }
+
+      function checksOut() {
+        return isMe(resource.data.caregiverId)
+          && resource.data.status == 'Confirmed'
+          && 'checkedInAt' in resource.data
+          && !('checkedOutAt' in resource.data)
+          && changed().hasOnly(['checkedOutAt'])
+          && request.resource.data.checkedOutAt == request.time;
+      }
+
+      allow read: if isMe(resource.data.clientId) || isMe(resource.data.caregiverId) || isAdmin();
+      allow create: if isMe(request.resource.data.clientId)
+        && get(userPath(request.auth.uid)).data.role == 'client'
+        && validRequest();
+      allow update: if answers() || cancelsRequest() || checksIn() || checksOut();
+    }
+
+    // ---------- reviews ----------
+    // document id = booking id, so there is one review per booking
+    match /reviews/{bookingId} {
+      function validReview() {
+        let d = request.resource.data;
+        let b = get(/databases/$(database)/documents/bookings/$(bookingId)).data;
+        return d.keys().hasAll(['bookingId', 'clientId', 'caregiverId', 'stars', 'tags', 'createdAt'])
+          && d.keys().hasOnly(['bookingId', 'clientId', 'caregiverId', 'stars', 'tags', 'text', 'createdAt'])
+          && d.bookingId == bookingId
+          && d.clientId == b.clientId
+          && d.caregiverId == b.caregiverId
+          && 'checkedOutAt' in b
+          && d.stars is int && d.stars >= 1 && d.stars <= 5
+          && d.tags is list
+          && d.get('text', '') is string
+          && d.createdAt == request.time;
+      }
+
+      allow read: if signedIn();
+      allow create: if isMe(request.resource.data.clientId) && validReview();
+    }
+
+    // ---------- chats ----------
+    // chatId = clientId_caregiverId
+    match /chats/{chatId} {
+      function inChat() { return signedIn() && request.auth.uid in chatId.split('_'); }
+
+      allow get: if inChat();
+      allow list: if signedIn() && request.auth.uid in resource.data.participants;
+      allow create: if inChat()
+        && request.resource.data.keys().hasOnly(['participants', 'lastMessageAt'])
+        && request.resource.data.participants == chatId.split('_')
+        && request.resource.data.participants.size() == 2
+        && request.resource.data.lastMessageAt == request.time
+        && get(userPath(request.resource.data.participants[0])).data.role == 'client'
+        && get(userPath(request.resource.data.participants[1])).data.role == 'caregiver';
+      allow update: if inChat()
+        && changed().hasOnly(['lastMessageAt'])
+        && request.resource.data.lastMessageAt == request.time;
+
+      match /messages/{id} {
+        allow read: if inChat();
+        // existsAfter: the first message can be sent in the same batch as the chat
+        allow create: if inChat()
+          && existsAfter(/databases/$(database)/documents/chats/$(chatId))
+          && request.resource.data.keys().hasOnly(['senderId', 'text', 'createdAt'])
+          && request.resource.data.senderId == request.auth.uid
+          && request.resource.data.text is string
+          && request.resource.data.text.size() > 0
+          && request.resource.data.text.size() <= 2000
+          && request.resource.data.createdAt == request.time;
+      }
+    }
+  }
+}
