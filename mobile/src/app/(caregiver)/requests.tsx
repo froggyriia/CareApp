@@ -1,8 +1,8 @@
 import { ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Avatar, Button, Text } from 'react-native-paper';
-import { CURRENT_CLIENT, useBookings } from '@/data/bookings-context';
-import { useFamily } from '@/data/family-context';
+import { useAccount } from '@/data/auth-context';
+import { useBookings } from '@/data/bookings-context';
 import { formatShort } from '@/data/dates';
 
 const PLATFORM_FEE = 0.1; // CareB keeps 10% of each payment
@@ -11,10 +11,10 @@ const AVATAR_COLORS = ['#FDDF91', '#E7DDF6', '#C5F1F4', '#FED9D3'];
 
 export default function Requests() {
   const { bookings, confirmBooking, declineBooking } = useBookings();
-  const { parentName } = useFamily();
-  
-  //TODO Firebase: only show the requests sent to the connected caregiver
-  const requests = bookings.filter((b) => b.status === 'Waiting');
+  const { uid } = useAccount();
+
+  //requests sent to the signed-in caregiver. TODO Firebase: query where caregiverId == uid
+  const requests = bookings.filter((b) => b.caregiverId === uid && b.status === 'Waiting');
 
   return (
     <SafeAreaView style={styles.screen} edges={['top']}>
@@ -29,7 +29,7 @@ export default function Requests() {
         )}
 
         {requests.map((r, i) => {
-            const clientName = r.clientName === CURRENT_CLIENT ? parentName : r.clientName;
+            const clientName = r.clientName;
             const initials = clientName.split(' ').map((w) => w[0]).join('').slice(0, 2).toUpperCase();
             const hoursLeft = Math.max(0, 24 - Math.floor((Date.now() - r.createdAt) / HOUR));
             const earnings = (r.total * (1 - PLATFORM_FEE)).toFixed(2);

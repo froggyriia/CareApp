@@ -3,40 +3,30 @@ import { ScrollView, StyleSheet, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Button, Checkbox, HelperText, IconButton, SegmentedButtons, Text, TextInput } from 'react-native-paper';
-import { useFamily } from '@/data/family-context';
-import { createUserWithEmailAndPassword, updateProfile } from 'firebase/auth'
-import { auth } from '@/firebaseConfig'
+import { useAuth } from '@/data/auth-context';
+import type { Role } from '@/data/schema';
 import { useFirebaseError } from '@/hooks/use-firebase-error-handler';
 
 export default function SignUp() {
   const { role: initialRole } = useLocalSearchParams<{ role?: string }>();
-  const [role, setRole] = useState(initialRole === 'caregiver' ? 'caregiver' : 'client');
+  const [role, setRole] = useState<Role>(initialRole === 'caregiver' ? 'caregiver' : 'client');
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [agreed, setAgreed] = useState(false);
-  const { setParentName } = useFamily();
-  const { error, clearError, runWithErrorHandling } = useFirebaseError();
+  const { signUp } = useAuth();
+  const { error, isLoading, runWithErrorHandling } = useFirebaseError();
   
   //simple verification before activating the button
-  const emailValid = email.includes('@') && email.includes('.');
+  const emailValid = email.trim().includes('@') && email.includes('.');
   const passwordValid = password.length >= 8;
-  const canSubmit = name.trim() !== '' && emailValid && passwordValid && agreed;
+  const canSubmit = name.trim() !== '' && emailValid && passwordValid && agreed && !isLoading;
 
-  const createAccount = async () => {
-    clearError()
-    const userCredential = await runWithErrorHandling(() => createUserWithEmailAndPassword(auth, email, password))
-    if(!userCredential) return
-    await updateProfile(userCredential.user, { displayName: name })
-    if (role === 'client') {
-      setParentName(name.trim());
-      router.replace('/who-needs-care');
-    } else {
-      //new caregivers fill in their profile first 
-      router.replace({ pathname: '/caregiver-setup', params: { name: name.trim() } });
-    }      
-  };
+  //creates the Firebase account and users/{uid} with the role.
+  //No navigation here: the guards in _layout open the tabs, and the tabs open
+  //"Who needs care?" (client) or the profile setup (caregiver) once.
+  const createAccount = () => runWithErrorHandling(() => signUp({ name, email, password, role }));
 
   return (
     <SafeAreaView style={styles.screen}>
@@ -47,7 +37,7 @@ export default function SignUp() {
 
         <SegmentedButtons
           value={role}
-          onValueChange={setRole}
+          onValueChange={(v) => setRole(v as Role)}
           buttons={[
             { value: 'client', label: 'I need care' },
             { value: 'caregiver', label: "I'm a caregiver" },
@@ -91,13 +81,13 @@ export default function SignUp() {
           style={{ paddingHorizontal: 0 }}
         />
 
-        <Button mode="contained" disabled={!canSubmit} onPress={createAccount}>
+        <Button mode="contained" disabled={!canSubmit} loading={isLoading} onPress={createAccount}>
           Create account
         </Button>
 
         <View style={styles.signInRow}>
           <Text variant="bodyMedium">Already have an account?</Text>
-          <Button compact onPress={() => router.push('/sign-in')}>Sign in</Button>
+          <Button compact onPress={() => router.replace('/sign-in')}>Sign in</Button>
         </View>
       </ScrollView>
     </SafeAreaView>

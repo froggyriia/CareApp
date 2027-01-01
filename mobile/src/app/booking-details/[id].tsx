@@ -14,7 +14,7 @@ export default function BookingDetails() {
   if (!b) return <Text style={{ padding: 24 }}>Booking not found</Text>;
 
   const firstName = b.caregiverName.split(' ')[0];
-  const caregiverId = caregivers.find((x) => x.name === b.caregiverName)?.id;
+  const caregiverId = caregivers.find((x) => x.id === b.caregiverId)?.id;
   const initials = b.caregiverName.split(' ').map((w) => w[0]).join('');
   const confirmed = b.status === 'Confirmed';
   const closed = b.status === 'Declined' || b.status === 'Cancelled' || b.status === 'Expired';

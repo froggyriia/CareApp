@@ -24,6 +24,15 @@ export const caregivers: Caregiver[] = [
   { id: 'nf', initials: 'NF', name: 'Nina Farrugia', careType: 'Child care', specialty: 'Babysitting · Homework help', rating: 4.5, reviews: 12, distanceKm: 2.2, priceFrom: 'from €15 / visit', avatarColor: '#FDDF91', verified: false },
 ];
 
+//demo clients seen by a signed-in caregiver (requests, schedule, chats).
+//TODO Firebase: replace with the copies stored in the bookings
+export type DemoClient = { id: string; name: string; area?: string; children?: { firstName: string; needs: string[] }[] };
+export const demoClients: DemoClient[] = [
+  { id: 'demo-anna', name: 'Anna B.', area: 'Sliema', children: [{ firstName: 'Leo', needs: ['Autism support'] }] },
+  { id: 'demo-john', name: 'John Smith' },
+  { id: 'demo-paul', name: 'Paul G.' },
+];
+
 export type Profile = {
     years: number;
     about: string;

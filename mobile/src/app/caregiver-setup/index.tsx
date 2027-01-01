@@ -10,10 +10,11 @@ const ABOUT_MIN = 50;
 
 // Step 1 : Profile (photo, name, type of care, area, languages, about)
 export default function SetupProfile() {
-  const { edit, name: nameFromSignUp } = useLocalSearchParams<{ edit?: string; name?: string }>();
+  const { edit } = useLocalSearchParams<{ edit?: string }>();
+  //the name starts from the signed-in account (see resetCaregiverSetup in auth-context)
   const setup = useCaregiverSetup();
 
-  const [name, setName] = useState(nameFromSignUp?.trim() || setup.name);
+  const [name, setName] = useState(setup.name);
   const [careType, setCareType] = useState<CareType>(setup.careType);
   const [area, setArea] = useState(setup.area);
   const [phone, setPhone] = useState(setup.phone);

@@ -3,7 +3,8 @@ import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { SegmentedButtons, Text } from 'react-native-paper';
 import { router } from 'expo-router';
-import { CURRENT_CLIENT, STATUS_COLORS, isActive, useBookings, type Booking } from '@/data/bookings-context';
+import { useAccount } from '@/data/auth-context';
+import { STATUS_COLORS, isActive, useBookings, type Booking } from '@/data/bookings-context';
 import { MONTHS, WEEKDAYS, dayOf, toISODate, weekdayOf } from '@/data/dates';
 
 
@@ -25,11 +26,12 @@ const openDetails = (id: string) => router.push({ pathname: '/booking-details/[i
 
 export default function Bookings() {
   const { bookings } = useBookings();
+  const { uid } = useAccount();
   const [tab, setTab] = useState('upcoming');
   const [selected, setSelected] = useState(0);
 
-  //TODO Firebase: bookings of the connected client
-  const mine = bookings.filter((b) => b.clientName === CURRENT_CLIENT);
+  //TODO Firebase: load them from Firestore (where clientId == uid)
+  const mine = bookings.filter((b) => b.clientId === uid);
   //Requests tab also shows declined / expired requests, so the client knows what happened
   const shown = mine.filter((b) =>
     tab === 'upcoming' ? b.status === 'Confirmed' : b.status === 'Waiting' || b.status === 'Declined' || b.status === 'Expired',

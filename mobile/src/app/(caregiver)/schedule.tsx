@@ -3,9 +3,9 @@ import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Button, Text } from 'react-native-paper';
 import { router } from 'expo-router';
-import { CURRENT_CLIENT, isActive, useBookings, type Booking } from '@/data/bookings-context';
+import { useAccount } from '@/data/auth-context';
+import { isActive, useBookings, type Booking } from '@/data/bookings-context';
 import { MONTHS, WEEKDAYS, toISODate } from '@/data/dates';
-import { useFamily } from '@/data/family-context';
 
 
 //7 days starting today
@@ -24,15 +24,16 @@ const endTime = (b: Booking) => {
 
 export default function Schedule() {
   const { bookings } = useBookings();
-  const { parentName } = useFamily();
+  const { uid } = useAccount();
+  //visits of the signed-in caregiver. TODO Firebase: query where caregiverId == uid
+  const mine = bookings.filter((b) => b.caregiverId === uid && isActive(b));
   const [selected, setSelected] = useState(0);
 
   const date = WEEK[selected];
   const weekend = date.getDay() === 0 || date.getDay() === 6;
 
-  //TODO Firebase: only the bookings of the connected caregiver
-  const slots = bookings
-    .filter((b) => isActive(b) && b.date === toISODate(date))
+  const slots = mine
+    .filter((b) => b.date === toISODate(date))
     .sort((a, b) => a.time.localeCompare(b.time));
 
   return (
@@ -47,7 +48,7 @@ export default function Schedule() {
         <View style={styles.week}>
           {WEEK.map((d, i) => {
             const isSelected = i === selected;
-            const hasVisit = bookings.some((b) => isActive(b) && b.date === toISODate(d));
+            const hasVisit = mine.some((b) => b.date === toISODate(d));
             return (
               <Pressable key={i} onPress={() => setSelected(i)} style={[styles.dayButton, isSelected && styles.daySelected]}>
                 <Text variant="bodySmall" style={isSelected ? styles.white : styles.muted}>{WEEKDAYS[d.getDay()]}</Text>
@@ -70,7 +71,7 @@ export default function Schedule() {
 
         {slots.map((b) => {
           const confirmed = b.status === 'Confirmed';
-          const clientName = b.clientName === CURRENT_CLIENT ? parentName : b.clientName;
+          const clientName = b.clientName;
           const who = b.forWho === 'me' ? clientName : `${b.forWho} · guardian ${clientName}`;
           return (
             <Pressable

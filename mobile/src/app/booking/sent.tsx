@@ -46,7 +46,7 @@ export default function RequestSent() {
       </View>
 
       <View style={{ gap: 12, marginTop: 'auto' }}>
-        <Button mode="contained" onPress={() => router.replace('/bookings')}>View my bookings</Button>
+        <Button mode="contained" onPress={() => router.dismissTo('/bookings')}>View my bookings</Button>
         <Button mode="outlined" onPress={() => router.push({ pathname: '/chat/[id]', params: { id } })}>
             Message {firstName}
         </Button>

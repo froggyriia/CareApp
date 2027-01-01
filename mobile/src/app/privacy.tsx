@@ -4,6 +4,7 @@ import { router } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { Button, Card, Divider, IconButton, List, Switch, Text } from 'react-native-paper';
+import { useAuth } from '@/data/auth-context';
 
 type IconName = keyof typeof MaterialCommunityIcons.glyphMap;
 
@@ -29,19 +30,21 @@ const WHO_SEES: { icon: IconName; title: string; text: string }[] = [
 export default function Privacy() {
   const [recommendations, setRecommendations] = useState(true);
   const [marketing, setMarketing] = useState(false);
+  const { signOut } = useAuth();
 
   // TODO Firebase: export the user's documents (server) and email them
   const downloadData = () =>
     Alert.alert('Request sent', "We'll email you a copy of your data within 30 days.");
 
-  // TODO Firebase: deleteUser() + delete the user's documents (server)
+  // TODO Firebase: deleteUser() + delete the user's documents (server).
+  // For now it only signs out, the guards in _layout then go back to Welcome
   const deleteAccount = () =>
     Alert.alert(
       'Delete your account?',
       'Your profile, family details and messages will be deleted. Payment receipts are kept for legal reasons.',
       [
         { text: 'Cancel', style: 'cancel' },
-        { text: 'Delete', style: 'destructive', onPress: () => router.replace('/') },
+        { text: 'Delete', style: 'destructive', onPress: signOut },
       ],
     );
 

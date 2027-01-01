@@ -2,10 +2,9 @@ import { ScrollView, StyleSheet, View, Linking } from "react-native";
 import { router, useLocalSearchParams } from "expo-router";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Avatar, Button, Chip, IconButton, Text } from "react-native-paper";
-import { CURRENT_CLIENT, useBookings, type Booking } from "@/data/bookings-context";
+import { useBookings, type Booking } from "@/data/bookings-context";
 import { formatShort } from "@/data/dates";
-import { useFamily } from "@/data/family-context";
-import { caregivers } from "@/data/mock";
+import { demoClients } from "@/data/mock";
 
 const PLATFORM_FEE = 0.1 //CareB keeps 10% of each payment
 
@@ -20,7 +19,6 @@ const endTime = (b: Booking) =>{
 export default function Visit() {
     const { id } = useLocalSearchParams<{ id: string}>();
     const { bookings, checkIn, checkOut, cancelBooking } = useBookings();
-    const family = useFamily();
 
     const b = bookings.find((x) => x.id === id);
     if (!b) {
@@ -32,22 +30,19 @@ export default function Visit() {
         );
     }
 
-    // the demo client (Anna) has a real family profile, the others are mock data
-
-    const isDemoClient = b.clientName === CURRENT_CLIENT;
-    const clientName = isDemoClient ? family.parentName : b.clientName;
+    // the demo client (Anna) has a family profile, the others are mock data
+    // TODO Firebase: care needs and area are copied into the booking (see BookingDoc)
+    const demoClient = demoClients.find((c) => c.id === b.clientId);
+    const clientName = b.clientName;
     const forChild = b.forWho !== 'me';
     const who = forChild ? b.forWho : clientName;
-    const child = isDemoClient ? family.children.find((c) => c.firstName === b.forWho) : undefined;
+    const child = demoClient?.children?.find((c) => c.firstName === b.forWho);
     const needs = [...(child?.needs ?? []), ... (b.addOns ??[])];
-    const area = isDemoClient ? family.area : 'Shared after confirmation';
+    const area = demoClient?.area ?? 'Shared after confirmation';
     const earnings = (b.total * (1 - PLATFORM_FEE)).toFixed(2);
 
-// the conversation is stored under the caregiver's side
-    const openChat = () => {
-        const c = caregivers.find((x) => x.name === b.caregiverName);
-        if (c) router.push({ pathname: '/caregiver-chat/[id]', params: { id: c.id}});
-    };
+    // the conversation with this client (key = clientId)
+    const openChat = () => router.push({ pathname: '/caregiver-chat/[id]', params: { id: b.clientId } });
 
     //open the area in Google Maps (app if installed, otherwise the browser)
     const openMap = () => {
@@ -98,7 +93,7 @@ export default function Visit() {
             <Text variant="titleSmall">{area}</Text>
             <Text variant="bodySmall" style={styles.muted}>Entrance code shared in chat</Text>
           </View>
-          <Button compact onPress={openMap} disabled= {!isDemoClient}>Open map</Button>
+          <Button compact onPress={openMap} disabled={!demoClient?.area}>Open map</Button>
         </View>
 
         <View style={styles.card}>

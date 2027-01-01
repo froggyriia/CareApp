@@ -5,7 +5,8 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { Avatar, Button, Card, Chip, Divider, IconButton, List, ProgressBar, Switch, Text } from 'react-native-paper';
 import { caregivers, type Caregiver } from '@/data/mock';
-import { CURRENT_CLIENT, isActive, useBookings } from '@/data/bookings-context';
+import { isActive, useBookings } from '@/data/bookings-context';
+import { useAccount, useAuth } from '@/data/auth-context';
 import { useFamily } from '@/data/family-context';
 import { useFavorites } from '@/data/favorites';
 
@@ -49,19 +50,21 @@ function CarerRow({ c, subtitle, action, first }: { c: Caregiver; subtitle: stri
 
 export default function Profile() {
   const { bookings } = useBookings();
+  const { uid } = useAccount();
+  const { signOut } = useAuth();
   const { who, children, area, parentName } = useFamily();
   const [notifications, setNotifications] = useState(true);
   const favorites = useFavorites();
   const initials = parentName.split(' ').map((w) => w[0]).join('').slice(0, 2).toUpperCase();
 
-  //TODO Firebase: bookings of the connected client
-  const myBookings = bookings.filter((b) => b.clientName === CURRENT_CLIENT && isActive(b));
+  //TODO Firebase: load them from Firestore (where clientId == uid)
+  const myBookings = bookings.filter((b) => b.clientId === uid && isActive(b));
   const confirmed = myBookings.filter((b) => b.status === 'Confirmed');
   const totalSpent = confirmed.reduce((sum, b) => sum + b.total, 0);
 
   //caregivers the client already had a confirmed visit with
   const booked = caregivers
-    .map((c) => ({ c, visits: confirmed.filter((b) => b.caregiverName === c.name) }))
+    .map((c) => ({ c, visits: confirmed.filter((b) => b.caregiverId === c.id) }))
     .filter((x) => x.visits.length > 0);
 
   //saved with the heart but never booked (a booked one stays in "Booked before")
@@ -235,11 +238,8 @@ export default function Profile() {
           />
         </Card>
 
-        {/* Demo shortcut */}
-        <Button mode="outlined" icon="swap-horizontal" onPress={() => router.replace('/requests')}>
-          Switch to caregiver view
-        </Button>
-        <Button icon="logout" textColor="#BA1A1A" onPress={() => router.replace('/')}>
+        {/* the guards in _layout go back to Welcome */}
+        <Button icon="logout" textColor="#BA1A1A" onPress={signOut}>
           Sign out
         </Button>
       </ScrollView>

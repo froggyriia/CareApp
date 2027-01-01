@@ -2,9 +2,9 @@ import { ScrollView, StyleSheet, View } from 'react-native';
 import { router } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Chip, Text } from 'react-native-paper';
-import { CURRENT_CLIENT, useBookings, type Booking } from '@/data/bookings-context';
+import { useAccount } from '@/data/auth-context';
+import { useBookings, type Booking } from '@/data/bookings-context';
 import { formatShort } from '@/data/dates';
-import { useFamily } from '@/data/family-context';
 
 const PLATFORM_FEE = 0.1; //CareB keeps 10% of each payment
 
@@ -22,11 +22,11 @@ const STATE_COLORS: Record<string, string> = {
 
 export default function Earnings(){
     const { bookings } = useBookings();
-    const { parentName } = useFamily();
+    const { uid } = useAccount();
 
-    //TODO firebase : only the bookings of the connected caregiver
+    //visits of the signed-in caregiver. TODO Firebase: query where caregiverId == uid
     const visits = bookings
-        .filter((b) => b.status === 'Confirmed')
+        .filter((b) => b.caregiverId === uid && b.status === 'Confirmed')
         .sort((a, b) => b.date.localeCompare(a.date));
 
 
@@ -62,7 +62,7 @@ export default function Earnings(){
         )}
 
         {visits.map((b) => {
-          const clientName = b.clientName === CURRENT_CLIENT ? parentName : b.clientName;
+          const clientName = b.clientName;
           const who = b.forWho === 'me' ? clientName : b.forWho;
           const state = stateOf(b);
           return (

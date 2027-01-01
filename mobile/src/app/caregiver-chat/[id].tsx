@@ -3,31 +3,30 @@ import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, View } from "re
 import { router, useLocalSearchParams } from "expo-router";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Avatar, IconButton, Text, TextInput } from "react-native-paper";
-import { caregivers } from "@/data/mock";
 import { useChats } from "@/data/chats-context";
-import { CURRENT_CLIENT, STATUS_COLORS, isActive, useBookings } from "@/data/bookings-context";
+import { STATUS_COLORS, clientNameOf, isActive, useBookings } from "@/data/bookings-context";
+import { useAccount } from "@/data/auth-context";
 import { formatShort } from "@/data/dates";
-import { useFamily } from "@/data/family-context";
 import { hideContactInfo } from "@/data/contact-filter";
 
-// caregiver side of a conversation : same message as the client chat,
-// but "fromMe" (sent by the client) is shown in the left
+// caregiver side of a conversation with one client (id = clientId):
+// "fromMe" (sent by the client) is shown on the left
 export default function CaregiverChat(){
     const { id} = useLocalSearchParams<{ id: string}>();
     const { conversations, replyAsCaregiver} = useChats();
     const { bookings} = useBookings();
-    const { parentName} = useFamily();
+    const { uid } = useAccount();
     const [ text, setText] = useState('');
     const [ notice, setNotice] = useState(false);
     const scrollRef = useRef<ComponentRef<typeof ScrollView>>(null);
 
-    const c = caregivers.find((x) => x.id === id);
-    if (!c) return <Text style={{ padding: 24}}>Conversation not found</Text>;
+    if (!id) return <Text style={{ padding: 24}}>Conversation not found</Text>;
 
-    const messages = conversations [c.id] ?? [];
-    const initials = parentName.split(' ').map((w) => w[0]).join('').slice(0, 2);
-    //booking between this client and this caregiver (if any)
-    const booking = bookings.find((b) => isActive(b) && b.clientName === CURRENT_CLIENT && b.caregiverName === c.name);
+    const clientName = clientNameOf(id, bookings);
+    const messages = conversations[id] ?? [];
+    const initials = clientName.split(' ').map((w) => w[0]).join('').slice(0, 2);
+    //booking between this client and the signed-in caregiver (if any)
+    const booking = bookings.find((b) => isActive(b) && b.clientId === id && b.caregiverId === uid);
     // contact details only once the booking is confirmed
     const canShareContact = booking?.status === 'Confirmed';
 
@@ -35,7 +34,7 @@ export default function CaregiverChat(){
         const  t = text.trim();
         if(!t) return;
         const { text: safeText, hidden} = canShareContact ? { text: t, hidden: false} : hideContactInfo(t);
-        replyAsCaregiver(c.id, safeText);
+        replyAsCaregiver(id, safeText);
         setNotice(hidden);
         setText('');
     };
@@ -46,13 +45,13 @@ export default function CaregiverChat(){
         <View style={styles.header}>
           <IconButton icon="arrow-left" onPress={() => router.back()} />
           <Avatar.Text label={initials} size={40} style={{ backgroundColor: '#FFDF93' }} color="#1D1B16" />
-          <Text variant="titleMedium" style={{ flex: 1 }}>{parentName}</Text>
+          <Text variant="titleMedium" style={{ flex: 1 }}>{clientName}</Text>
         </View>
 
         {booking && (
           <View style={styles.banner}>
             <Text variant="bodyMedium" style={{ flex: 1 }}>
-              Visit for {booking.forWho === 'me' ? parentName : booking.forWho} · {formatShort(booking.date)}, {booking.time}
+              Visit for {booking.forWho === 'me' ? clientName : booking.forWho} · {formatShort(booking.date)}, {booking.time}
             </Text>
             <Text variant="labelMedium" style={[styles.status, { backgroundColor: STATUS_COLORS[booking.status] }]}>
               {booking.status}
@@ -65,7 +64,7 @@ export default function CaregiverChat(){
           contentContainerStyle={{ padding: 16, gap: 8 }}
           onContentSizeChange={() => scrollRef.current?.scrollToEnd({ animated: true })}>
           {messages.length === 0 && (
-            <Text variant="bodyMedium" style={[styles.muted, { textAlign: 'center' }]}>Say hello to {parentName}</Text>
+            <Text variant="bodyMedium" style={[styles.muted, { textAlign: 'center' }]}>Say hello to {clientName}</Text>
           )}
           {messages.map((m) => {
             const mine = !m.fromMe; // the caregiver's messages

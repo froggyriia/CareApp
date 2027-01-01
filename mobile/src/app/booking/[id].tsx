@@ -146,6 +146,7 @@ export default function RequestBooking() {
           mode="contained"
           onPress={() => {
             const bookingId = addBooking({
+              caregiverId: c.id,
               caregiverName: c.name,
               service: chosen.label,
               date: toISODate(date),

@@ -5,7 +5,8 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { Avatar, IconButton, Text, TextInput } from 'react-native-paper';
 import { caregivers } from '@/data/mock';
 import { useChats } from '@/data/chats-context';
-import { CURRENT_CLIENT, STATUS_COLORS, isActive, useBookings } from '@/data/bookings-context';
+import { useAccount } from '@/data/auth-context';
+import { STATUS_COLORS, isActive, useBookings } from '@/data/bookings-context';
 import { formatShort } from '@/data/dates';
 import { hideContactInfo } from '@/data/contact-filter';
 
@@ -14,6 +15,7 @@ export default function Chat() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { conversations, sendMessage } = useChats();
   const { bookings } = useBookings();
+  const { uid } = useAccount();
   const [text, setText] = useState('');
   const [notice, setNotice] = useState(false);
   
@@ -32,7 +34,7 @@ export default function Chat() {
   const firstName = c.name.split(' ')[0];
   const messages = conversations[c.id] ?? [];
   //reservation linked to this caregiver for the current client (if any)
-  const booking = bookings.find((b) => isActive(b) && b.clientName === CURRENT_CLIENT && b.caregiverName === c.name);
+  const booking = bookings.find((b) => isActive(b) && b.clientId === uid && b.caregiverId === c.id);
   //contact details can only be shared once the booking is confirmed
   const canShareContact = booking?.status === 'Confirmed';
   
