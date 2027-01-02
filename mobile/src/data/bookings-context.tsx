@@ -1,114 +1,153 @@
-import { createContext, useContext, type ReactNode } from 'react';
-import { isoDaysFromToday } from '@/data/dates';
+import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { useAuth, type Account } from '@/data/auth-context';
-import { useUserState } from '@/data/use-user-state';
 import { demoClients } from '@/data/mock';
+import {
+  answerBooking,
+  cancelRequest,
+  createBooking,
+  recordCheckIn,
+  recordCheckOut,
+  subscribeToBookings,
+  subscribeToReviews,
+  submitReview,
+  type Booking,
+  type NewBooking,
+  type ReviewInput,
+} from '@/data/bookings';
+import { mapFirebaseError } from '@/hooks/use-firebase-error-handler';
 
-export type BookingStatus = 'Waiting' | 'Confirmed' | 'Declined' | 'Cancelled' | 'Expired';
-
-//statuses that still take a slot in the calendars
-export const isActive = (b: { status: BookingStatus }) => b.status === 'Waiting' || b.status === 'Confirmed';
-
-export const STATUS_COLORS: Record<BookingStatus, string> = {
-  Waiting: '#FFDF93',
-  Confirmed: '#C5F1F4',
-  Declined: '#FFDAD6',
-  Cancelled: '#E8E1D4',
-  Expired: '#E8E1D4',
-};
-
-export type Booking = {
-  id: string;
-  clientId: string;     //uid of the client (or a demo id from mock.ts)
-  caregiverId: string;  //uid of the caregiver, or the mock caregiver id ('mb', 'ev', ...)
-  clientName: string;
-  caregiverName: string;
-  service: string;
-  date: string;         //full local date 'YYYY-MM-DD' (see data/dates.ts)
-  time: string;
-  forWho: string;
-  total: number;
-  //Waiting: hold on the card, caregiver has to answer
-  //Declined: caregiver said no, hold released
-  //Cancelled: client cancelled
-  //Expired: no answer within 24 h (to be set by the server with Firebase)
-  status: BookingStatus;
-  createdAt: number;    //time of the request for the 24h delay
-  addOns?: string[];
-  checkedIn?: string;
-  checkedOut?: string;
-  rating?: number;
-};
+export { STATUS_COLORS, isActive, type Booking, type BookingStatus } from '@/data/bookings';
 
 type BookingsContextValue = {
   bookings: Booking[];
-  addBooking: (b: Omit<Booking, 'id' | 'status' | 'clientId' | 'clientName' | 'createdAt'>) => string; //returns the new booking id
-  confirmBooking: (id: string) => void;
-  declineBooking: (id: string) => void; //caregiver side
-  cancelBooking: (id: string) => void;  //client side
-  rateBooking: (id: string, rating: number) => void;
-  checkIn: (id: string) => void; //caregiver arrives
-  checkOut: (id: string) => void;  // caregiver leaves
+  loading: boolean; //first answer for this account not in yet
+  error: string | null;
+  addBooking: (b: NewBooking) => Promise<string>; //returns the new booking id
+  confirmBooking: (id: string) => Promise<void>;
+  declineBooking: (id: string) => Promise<void>; //caregiver side
+  cancelBooking: (id: string) => Promise<void>;  //client side, Waiting requests only
+  rateBooking: (id: string, review: ReviewInput) => Promise<void>;
+  checkIn: (id: string) => Promise<void>; //caregiver arrives
+  checkOut: (id: string) => Promise<void>;  // caregiver leaves
 };
 
 const BookingsContext = createContext<BookingsContextValue | null>(null);
 
-const HOUR = 60 * 60 * 1000;
+type BookingsState = {
+  account: Account | null;
+  bookings: Booking[];
+  ratings: Record<string, number>;
+  loading: boolean;
+  error: string | null;
+};
 
-//start data for the demo, made for the signed-in user:
-//a client gets one confirmed visit, a caregiver gets one confirmed visit and two requests
-//TODO Firebase: load bookings/{id} where clientId or caregiverId == uid
-function demoBookings(me: Account | null): Booking[] {
-  if (!me) return [];
-  if (me.role === 'client') {
-    return [
-      { id: '1', clientId: me.uid, clientName: me.name, caregiverId: 'ev', caregiverName: 'Elena Vella', service: 'Weekly plan', date: isoDaysFromToday(2), time: '09:00', forWho: 'me', total: 90, status: 'Confirmed', createdAt: Date.now() - 48 * HOUR, checkedIn: '09:01' },
-    ];
-  }
-  const caregiver = { caregiverId: me.uid, caregiverName: me.name };
-  return [
-    { id: '1', clientId: 'demo-anna', clientName: 'Anna B.', ...caregiver, service: 'Weekly plan', date: isoDaysFromToday(2), time: '09:00', forWho: 'me', total: 90, status: 'Confirmed', createdAt: Date.now() - 48 * HOUR, checkedIn: '09:01' },
-    { id: 'r1', clientId: 'demo-john', clientName: 'John Smith', ...caregiver, service: 'One-time visit (3 h)', date: isoDaysFromToday(3), time: '10:00', forWho: 'Leo', total: 23, status: 'Waiting', createdAt: Date.now() - 3 * HOUR, addOns: ['Medication reminders'] },
-    { id: 'r2', clientId: 'demo-paul', clientName: 'Paul G.', ...caregiver, service: 'Per week', date: isoDaysFromToday(9), time: '09:00', forWho: 'me', total: 98, status: 'Waiting', createdAt: Date.now() - 19 * HOUR, addOns: ['Grocery run'] },
-  ];
-}
+const EMPTY: Omit<BookingsState, 'account'> = { bookings: [], ratings: {}, loading: false, error: null };
 
+// Bookings of the signed-in user, live from Firestore (bookings/{id}, reviews/{bookingId}).
+// TODO Firebase: the 24 h expiry and the payments are server jobs, not in the app yet
 export function BookingsProvider({ children }: { children: ReactNode }) {
   const { account } = useAuth();
-  //starts again for every account, so nothing is shared between users
-  const [bookings, setBookings] = useUserState<Booking[]>(account?.uid ?? null, () => demoBookings(account));
+  const [state, setState] = useState<BookingsState>({ account: null, ...EMPTY });
 
-  const addBooking: BookingsContextValue['addBooking'] = (b) => {
-    const id = String(Date.now());
-    if (!account) return id;
-    setBookings((prev) => [
-      ...prev,
-      { ...b, id, status: 'Waiting', clientId: account.uid, clientName: account.name, createdAt: Date.now() },
-    ]);
-    return id;
-  };
+  //starts again for every account: the state is only used when it belongs to the current one
+  useEffect(() => {
+    if (!account) return;
+    const { uid, role } = account;
+    let active = true;
+    const ready = { bookings: false, reviews: role !== 'client' };
+    const done = () => ready.bookings && ready.reviews;
 
-  const setStatus = (id: string, status: BookingStatus) =>
-    setBookings((prev) => prev.map((b) => (b.id === id ? { ...b, status } : b)));
+    //a late snapshot of a previous account is dropped
+    const patch = (changes: Partial<BookingsState>) => {
+      if (!active) return;
+      setState((prev) => {
+        const base = prev.account === account ? prev : { account, ...EMPTY, loading: true };
+        return { ...base, ...changes };
+      });
+    };
 
-  //bookings are never deleted: the status keeps the history for both sides
-  const confirmBooking = (id: string) => setStatus(id, 'Confirmed');
-  const declineBooking = (id: string) => setStatus(id, 'Declined');
-  const cancelBooking = (id: string) => setStatus(id, 'Cancelled');
+    const unsubBookings = subscribeToBookings(
+      uid,
+      role,
+      (list) => {
+        ready.bookings = true;
+        patch({ bookings: list.map((b) => ({ ...b })), error: null, loading: !done() });
+      },
+      (err) => {
+        ready.bookings = true;
+        patch({ error: mapFirebaseError(err), loading: false });
+      },
+    );
 
-  const rateBooking = (id: string, rating: number) =>
-    setBookings((prev) => prev.map((b) => (b.id === id ? { ...b, rating } : b)));
+    //ratings are a nice-to-have: if this query fails the bookings still show
+    const unsubReviews =
+      role === 'client'
+        ? subscribeToReviews(
+            uid,
+            (r) => {
+              ready.reviews = true;
+              patch({ ratings: r, loading: !done() });
+            },
+            () => {
+              ready.reviews = true;
+              patch({ loading: !done() });
+            },
+          )
+        : undefined;
 
-  // current time as 'HH:mm'
-  const now = () => new Date().toTimeString().slice(0, 5);
+    return () => {
+      active = false;
+      unsubBookings();
+      unsubReviews?.();
+    };
+  }, [account]);
 
-  const checkIn = (id: string) =>
-    setBookings((prev) => prev.map((b) => (b.id === id ? { ...b, checkedIn: now() } : b)));
+  //until the first answer of this account arrives, show it as empty and loading
+  const current = account && state.account === account ? state : { ...EMPTY, loading: !!account };
+  const { bookings, loading, error } = current;
 
-  const checkOut = (id: string) =>
-    setBookings((prev) => prev.map((b) => (b.id === id ? { ...b, checkedOut: now() } : b)));
+  const withRatings = useMemo(
+    () => bookings.map((b) => (current.ratings[b.id] ? { ...b, rating: current.ratings[b.id] } : b)),
+    [bookings, current.ratings],
+  );
+
+  const addBooking = useCallback(
+    async (b: NewBooking) => {
+      if (!account) throw new Error('You need to be signed in to book.');
+      return createBooking(account, b);
+    },
+    [account],
+  );
+
+  const confirmBooking = useCallback((id: string) => answerBooking(id, 'Confirmed'), []);
+  const declineBooking = useCallback((id: string) => answerBooking(id, 'Declined'), []);
+  const cancelBooking = useCallback((id: string) => cancelRequest(id), []);
+  const checkIn = useCallback((id: string) => recordCheckIn(id), []);
+  const checkOut = useCallback((id: string) => recordCheckOut(id), []);
+
+  const rateBooking = useCallback(
+    async (id: string, review: ReviewInput) => {
+      const booking = bookings.find((b) => b.id === id);
+      if (!booking) throw new Error('Booking not found.');
+      await submitReview(booking, review);
+    },
+    [bookings],
+  );
+
   return (
-    <BookingsContext.Provider value={{ bookings, addBooking, confirmBooking, declineBooking, cancelBooking, rateBooking, checkIn, checkOut }}>
+    <BookingsContext.Provider
+      value={{
+        bookings: withRatings,
+        loading,
+        error,
+        addBooking,
+        confirmBooking,
+        declineBooking,
+        cancelBooking,
+        rateBooking,
+        checkIn,
+        checkOut,
+      }}>
       {children}
     </BookingsContext.Provider>
   );

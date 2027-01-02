@@ -1,5 +1,5 @@
 import type { Timestamp } from 'firebase/firestore';
-import type { BookingStatus } from '@/data/bookings-context';
+import type { BookingStatus } from '@/data/bookings';
 import type { Who } from '@/data/family-context';
 import type { CareType, PriceKey } from '@/data/mock';
 

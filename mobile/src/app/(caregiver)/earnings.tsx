@@ -24,7 +24,7 @@ export default function Earnings(){
     const { bookings } = useBookings();
     const { uid } = useAccount();
 
-    //visits of the signed-in caregiver. TODO Firebase: query where caregiverId == uid
+    //visits of the signed-in caregiver (the bookings context already loads where caregiverId == uid)
     const visits = bookings
         .filter((b) => b.caregiverId === uid && b.status === 'Confirmed')
         .sort((a, b) => b.date.localeCompare(a.date));

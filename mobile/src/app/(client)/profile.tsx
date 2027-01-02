@@ -57,7 +57,7 @@ export default function Profile() {
   const favorites = useFavorites();
   const initials = parentName.split(' ').map((w) => w[0]).join('').slice(0, 2).toUpperCase();
 
-  //TODO Firebase: load them from Firestore (where clientId == uid)
+  //the bookings context loads them from Firestore (where clientId == uid)
   const myBookings = bookings.filter((b) => b.clientId === uid && isActive(b));
   const confirmed = myBookings.filter((b) => b.status === 'Confirmed');
   const totalSpent = confirmed.reduce((sum, b) => sum + b.total, 0);

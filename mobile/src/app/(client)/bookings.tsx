@@ -1,7 +1,7 @@
 import { useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { SegmentedButtons, Text } from 'react-native-paper';
+import { HelperText, SegmentedButtons, Text } from 'react-native-paper';
 import { router } from 'expo-router';
 import { useAccount } from '@/data/auth-context';
 import { STATUS_COLORS, isActive, useBookings, type Booking } from '@/data/bookings-context';
@@ -25,12 +25,12 @@ const endTime = (b: Booking) => {
 const openDetails = (id: string) => router.push({ pathname: '/booking-details/[id]', params: { id } });
 
 export default function Bookings() {
-  const { bookings } = useBookings();
+  const { bookings, loading, error } = useBookings();
   const { uid } = useAccount();
   const [tab, setTab] = useState('upcoming');
   const [selected, setSelected] = useState(0);
 
-  //TODO Firebase: load them from Firestore (where clientId == uid)
+  //the provider already loads the bookings where clientId == uid
   const mine = bookings.filter((b) => b.clientId === uid);
   //Requests tab also shows declined / expired requests, so the client knows what happened
   const shown = mine.filter((b) =>
@@ -41,10 +41,20 @@ export default function Bookings() {
   const iso = toISODate(date);
   const daySlots = mine.filter((b) => isActive(b) && b.date === iso).sort((a, b) => a.time.localeCompare(b.time));
 
+  if (loading) {
+    return (
+      <SafeAreaView style={styles.screen} edges={['top']}>
+        <Text variant="headlineSmall" style={{ padding: 16 }}>Bookings</Text>
+        <ActivityIndicator style={{ marginTop: 24 }} />
+      </SafeAreaView>
+    );
+  }
+
   return (
     <SafeAreaView style={styles.screen} edges={['top']}>
       <ScrollView contentContainerStyle={{ padding: 16, gap: 12 }}>
         <Text variant="headlineSmall">Bookings</Text>
+        {error && <HelperText type="error">{error}</HelperText>}
 
         <SegmentedButtons
           value={tab}

@@ -1,20 +1,46 @@
-import { ScrollView, StyleSheet, View } from 'react-native';
+import { useState } from 'react';
+import { ActivityIndicator, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { Avatar, Button, Text } from 'react-native-paper';
+import { Avatar, Button, HelperText, Text } from 'react-native-paper';
 import { useAccount } from '@/data/auth-context';
 import { useBookings } from '@/data/bookings-context';
 import { formatShort } from '@/data/dates';
+import { mapFirebaseError } from '@/hooks/use-firebase-error-handler';
 
 const PLATFORM_FEE = 0.1; // CareB keeps 10% of each payment
 const HOUR = 60 * 60 * 1000;
 const AVATAR_COLORS = ['#FDDF91', '#E7DDF6', '#C5F1F4', '#FED9D3'];
 
 export default function Requests() {
-  const { bookings, confirmBooking, declineBooking } = useBookings();
+  const { bookings, loading, confirmBooking, declineBooking } = useBookings();
   const { uid } = useAccount();
+  const [busyId, setBusyId] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
 
-  //requests sent to the signed-in caregiver. TODO Firebase: query where caregiverId == uid
+  //requests sent to the signed-in caregiver (the Firestore query already filters on caregiverId == uid)
   const requests = bookings.filter((b) => b.caregiverId === uid && b.status === 'Waiting');
+
+  //the rules refuse an answer after 24 h, so a failure is shown on the screen
+  const answer = async (id: string, answerWith: 'Confirmed' | 'Declined') => {
+    setBusyId(id);
+    setError(null);
+    try {
+      await (answerWith === 'Confirmed' ? confirmBooking(id) : declineBooking(id));
+    } catch (err) {
+      setError(mapFirebaseError(err));
+    } finally {
+      setBusyId(null);
+    }
+  };
+
+  if (loading) {
+    return (
+      <SafeAreaView style={styles.screen} edges={['top']}>
+        <Text variant="headlineSmall" style={{ padding: 16 }}>Requests</Text>
+        <ActivityIndicator style={{ marginTop: 24 }} />
+      </SafeAreaView>
+    );
+  }
 
   return (
     <SafeAreaView style={styles.screen} edges={['top']}>
@@ -23,6 +49,8 @@ export default function Requests() {
         <Text variant="bodyMedium" style={styles.muted}>
           {requests.length} waiting for your answer
         </Text>
+
+        {error && <HelperText type="error">{error}</HelperText>}
 
         {requests.length === 0 && (
           <Text variant="bodyMedium" style={styles.muted}>No new requests.</Text>
@@ -61,8 +89,8 @@ export default function Requests() {
               </View>
 
               <View style={styles.buttons}>
-                <Button mode="outlined" style={{ flex: 1 }} onPress={() => declineBooking(r.id)}>Decline</Button>
-                <Button mode="contained" style={{ flex: 1 }} onPress={() => confirmBooking(r.id)}>Accept</Button>
+                <Button mode="outlined" style={{ flex: 1 }} disabled={busyId !== null} onPress={() => answer(r.id, 'Declined')}>Decline</Button>
+                <Button mode="contained" style={{ flex: 1 }} loading={busyId === r.id} disabled={busyId !== null} onPress={() => answer(r.id, 'Confirmed')}>Accept</Button>
               </View>
             </View>
           );

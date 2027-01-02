@@ -25,7 +25,7 @@ const endTime = (b: Booking) => {
 export default function Schedule() {
   const { bookings } = useBookings();
   const { uid } = useAccount();
-  //visits of the signed-in caregiver. TODO Firebase: query where caregiverId == uid
+  //visits of the signed-in caregiver (the bookings context already loads where caregiverId == uid)
   const mine = bookings.filter((b) => b.caregiverId === uid && isActive(b));
   const [selected, setSelected] = useState(0);
 

@@ -2,12 +2,13 @@ import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { Button, Checkbox, Chip, IconButton, SegmentedButtons, Text } from 'react-native-paper';
+import { Button, Checkbox, Chip, HelperText, IconButton, SegmentedButtons, Text } from 'react-native-paper';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { caregivers, getProfile } from '@/data/mock';
 import { useBookings } from '@/data/bookings-context';
 import { useFamily } from '@/data/family-context';
 import { MONTHS, WEEKDAYS, toISODate } from '@/data/dates';
+import { mapFirebaseError } from '@/hooks/use-firebase-error-handler';
 
 const TIMES = ['08:00', '10:00', '14:00', '17:00'];
 const ADD_ONS = [
@@ -37,6 +38,8 @@ export default function RequestBooking() {
   const [time, setTime] = useState('10:00');
   const [addOns, setAddOns] = useState<string[]>([]);
   const { addBooking } = useBookings();
+  const [sending, setSending] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
   const c = caregivers.find((x) => x.id === id);
   if (!c) return <Text style={{ padding: 24 }}>Caregiver not found</Text>;
@@ -49,6 +52,31 @@ export default function RequestBooking() {
 
   const toggleAddOn = (addOnId: string) =>
     setAddOns(addOns.includes(addOnId) ? addOns.filter((x) => x !== addOnId) : [...addOns, addOnId]);
+
+  //creates the Waiting request in Firestore, then opens the "request sent" screen
+  const submit = async () => {
+    setSending(true);
+    setError(null);
+    const child = careFor === 'me' ? undefined : children.find((k) => k.firstName === careFor);
+    try {
+      const bookingId = await addBooking({
+        caregiverId: c.id,
+        service: chosen.label,
+        date: toISODate(date),
+        time,
+        forWho: careFor,
+        total,
+        addOns: ADD_ONS.filter((a) => addOns.includes(a.id)).map((a) => a.label),
+        childFirstName: child?.firstName,
+        careNeeds: child && child.needs.length > 0 ? child.needs : undefined,
+      });
+      router.push({ pathname: '/booking/sent', params: { id: c.id, bookingId, when, total: String(total) } });
+    } catch (err) {
+      setError(mapFirebaseError(err));
+    } finally {
+      setSending(false);
+    }
+  };
 
   return (
     <SafeAreaView style={styles.screen}>
@@ -142,21 +170,8 @@ export default function RequestBooking() {
             We only hold the amount on your card. You're charged when {c.name.split(' ')[0]} confirms.
           </Text>
         </View>
-        <Button
-          mode="contained"
-          onPress={() => {
-            const bookingId = addBooking({
-              caregiverId: c.id,
-              caregiverName: c.name,
-              service: chosen.label,
-              date: toISODate(date),
-              time,
-              forWho: careFor,
-              total,
-              addOns: ADD_ONS.filter((a) => addOns.includes(a.id)).map((a) => a.label),
-            });
-            router.push({ pathname: '/booking/sent', params: { id: c.id, bookingId, when, total: String(total) } });
-          }}>
+        {error && <HelperText type="error" style={{ paddingHorizontal: 0 }}>{error}</HelperText>}
+        <Button mode="contained" loading={sending} disabled={sending} onPress={submit}>
           Continue to payment
         </Button>
       </View>
