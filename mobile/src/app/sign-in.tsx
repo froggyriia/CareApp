@@ -1,40 +1,24 @@
 import { useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
-import { router, useLocalSearchParams } from 'expo-router';
+import { router } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { Button, IconButton, SegmentedButtons, Text, TextInput, HelperText } from 'react-native-paper';
-import { signInWithEmailAndPassword } from 'firebase/auth'
-import { auth } from '@/firebaseConfig'
-import { useFamily } from '@/data/family-context';
+import { Button, IconButton, Text, TextInput, HelperText } from 'react-native-paper';
+import { useAuth } from '@/data/auth-context';
 import { useFirebaseError } from '@/hooks/use-firebase-error-handler';
 
 export default function SignIn() {
-  const { role: initialRole } = useLocalSearchParams<{ role?: string }>();
-  const [role, setRole] = useState(initialRole === 'caregiver' ? 'caregiver' : 'client');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
-  const { setParentName } = useFamily();
-  const { error, clearError, runWithErrorHandling } = useFirebaseError();
+  const { signIn } = useAuth();
+  const { error, isLoading, runWithErrorHandling } = useFirebaseError();
   
   //simple verification before activating the button
-  const emailValid = email.includes('@') && email.includes('.');
+  const emailValid = email.trim().includes('@') && email.includes('.');
+  const canSubmit = emailValid && password !== '' && !isLoading;
 
-  const signIn = async () => {
-    clearError()
-    const userCredential = await runWithErrorHandling(() => signInWithEmailAndPassword(
-      auth,
-      email.trim(),
-      password
-    ));
-    if (!userCredential) return;
-    if (role === 'client') {
-      if (userCredential?.user.displayName) setParentName(userCredential.user.displayName)
-      router.replace('/search');
-    } else {
-      router.replace('/requests');
-    } 
-  };
+  //no navigation here: the role comes from users/{uid} and the guards in _layout open the right tabs
+  const submit = () => runWithErrorHandling(() => signIn(email, password));
 
   return (
     <SafeAreaView style={styles.screen}>
@@ -42,15 +26,6 @@ export default function SignIn() {
 
       <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
         <Text variant="headlineMedium">Sign In</Text>
-
-        <SegmentedButtons
-          value={role}
-          onValueChange={setRole}
-          buttons={[
-            { value: 'client', label: 'I need care' },
-            { value: 'caregiver', label: "I'm a caregiver" },
-          ]}
-        />
 
         {error && <HelperText type='error'>{error}</HelperText>}
 
@@ -77,7 +52,7 @@ export default function SignIn() {
           />
         </View>
 
-        <Button mode="contained" disabled={!emailValid} onPress={signIn}>
+        <Button mode="contained" disabled={!canSubmit} loading={isLoading} onPress={submit}>
           Login
         </Button>
       </ScrollView>

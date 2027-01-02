@@ -1,14 +1,17 @@
-import { View } from 'react-native';
+import { useState } from 'react';
+import { Alert, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Button, Text } from 'react-native-paper';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { caregivers } from '@/data/mock';
 import { useBookings } from '@/data/bookings-context';
+import { mapFirebaseError } from '@/hooks/use-firebase-error-handler';
 
 export default function RequestSent() {
   const { id, bookingId, when, total } = useLocalSearchParams<{ id: string; bookingId: string; when: string; total: string }>();
   const { cancelBooking } = useBookings();
+  const [cancelling, setCancelling] = useState(false);
   const c = caregivers.find((x) => x.id === id);
   const firstName = c?.name.split(' ')[0] ?? 'The caregiver';
 
@@ -17,6 +20,20 @@ export default function RequestSent() {
     { icon: 'numeric-2-circle-outline', title: `${firstName} confirms`, sub: "Waiting · we'll notify you" },
     { icon: 'numeric-3-circle-outline', title: 'Booking confirmed', sub: 'Charged and added to your calendar' },
   ] as const;
+
+  //the request is still Waiting, so the client can cancel it (hold released)
+  const cancel = async () => {
+    if (!bookingId) return;
+    setCancelling(true);
+    try {
+      await cancelBooking(bookingId);
+      router.dismissTo({ pathname: '/caregiver/[id]', params: { id } });
+    } catch (err) {
+      Alert.alert("Couldn't cancel the request", mapFirebaseError(err));
+    } finally {
+      setCancelling(false);
+    }
+  };
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: '#FEF9ED', padding: 24, gap: 24 }}>
@@ -46,17 +63,11 @@ export default function RequestSent() {
       </View>
 
       <View style={{ gap: 12, marginTop: 'auto' }}>
-        <Button mode="contained" onPress={() => router.replace('/bookings')}>View my bookings</Button>
+        <Button mode="contained" onPress={() => router.dismissTo('/bookings')}>View my bookings</Button>
         <Button mode="outlined" onPress={() => router.push({ pathname: '/chat/[id]', params: { id } })}>
             Message {firstName}
         </Button>
-        <Button
-          textColor="#BA1A1A"
-          onPress={() => {
-            //really cancel the request (hold released), then go back to the caregiver's profile
-            if (bookingId) cancelBooking(bookingId);
-            router.dismissTo({ pathname: '/caregiver/[id]', params: { id } });
-          }}>
+        <Button textColor="#BA1A1A" disabled={cancelling} onPress={cancel}>
           Cancel request
         </Button>
       </View>

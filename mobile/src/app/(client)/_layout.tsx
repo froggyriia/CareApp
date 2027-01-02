@@ -1,4 +1,7 @@
+import { useEffect } from 'react';
+import { router } from 'expo-router';
 import { Tabs } from 'expo-router/js-tabs';
+import { useAuth } from '@/data/auth-context';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 
 type IconName = keyof typeof MaterialCommunityIcons.glyphMap;
@@ -9,6 +12,15 @@ const icon = (name: IconName) => ({ color, size }: { color: unknown; size: numbe
 );
 
 export default function ClientTabs() {
+  const { pendingOnboarding, finishOnboarding } = useAuth();
+
+  //right after sign up: open "Who needs care?" once, on top of the tabs
+  useEffect(() => {
+    if (!pendingOnboarding) return;
+    finishOnboarding();
+    router.push('/who-needs-care');
+  }, [pendingOnboarding, finishOnboarding]);
+
   return (
     <Tabs screenOptions={{ headerShown: false, tabBarActiveTintColor: '#755A00' }}>
       <Tabs.Screen name="search" options={{ title: 'Search', tabBarIcon: icon('magnify') }} />

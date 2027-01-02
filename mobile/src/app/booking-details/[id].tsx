@@ -6,6 +6,7 @@ import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { STATUS_COLORS, useBookings } from '@/data/bookings-context';
 import { formatShort } from '@/data/dates';
 import { caregivers } from '@/data/mock';
+import { mapFirebaseError } from '@/hooks/use-firebase-error-handler';
 
 export default function BookingDetails() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -14,19 +15,32 @@ export default function BookingDetails() {
   if (!b) return <Text style={{ padding: 24 }}>Booking not found</Text>;
 
   const firstName = b.caregiverName.split(' ')[0];
-  const caregiverId = caregivers.find((x) => x.name === b.caregiverName)?.id;
+  const caregiverId = caregivers.find((x) => x.id === b.caregiverId)?.id;
   const initials = b.caregiverName.split(' ').map((w) => w[0]).join('');
   const confirmed = b.status === 'Confirmed';
+  const waiting = b.status === 'Waiting';
   const closed = b.status === 'Declined' || b.status === 'Cancelled' || b.status === 'Expired';
   const addOnsText = b.addOns && b.addOns.length > 0 ? ` + ${b.addOns.join(', ').toLowerCase()}` : '';
 
+  //only a Waiting request can be cancelled from the app (the rules refuse a confirmed one)
   const cancel = () =>
     Alert.alert(
-      confirmed ? 'Cancel booking?' : 'Cancel request?',
-      confirmed ? 'Free cancellation up to 24 h before the visit.' : 'The amount held on your card will be released.',
+      'Cancel request?',
+      'The amount held on your card will be released.',
       [
         { text: 'Keep it', style: 'cancel' },
-        { text: 'Cancel', style: 'destructive', onPress: () => { cancelBooking(b.id); router.back(); } },
+        {
+          text: 'Cancel',
+          style: 'destructive',
+          onPress: async () => {
+            try {
+              await cancelBooking(b.id);
+              router.back();
+            } catch (err) {
+              Alert.alert("Couldn't cancel the request", mapFirebaseError(err));
+            }
+          },
+        },
       ],
     );
 
@@ -82,12 +96,20 @@ export default function BookingDetails() {
             title={`Message ${firstName}`}
             left={(props) => <List.Icon {...props} icon="message-outline" />}
             onPress={() => caregiverId && router.push({ pathname: '/chat/[id]', params: { id: caregiverId } })}/>
-          {!closed && (
+          {waiting && (
             <List.Item
-              title={confirmed ? 'Cancel booking' : 'Cancel request'}
+              title="Cancel request"
               titleStyle={{ color: '#BA1A1A' }}
               left={(props) => <List.Icon {...props} icon="close-circle-outline" color="#BA1A1A" />}
               onPress={cancel}
+            />
+          )}
+          {confirmed && (
+            <List.Item
+              title="Cancel booking"
+              description="Not available yet. Contact support to cancel a confirmed visit."
+              disabled
+              left={(props) => <List.Icon {...props} icon="close-circle-outline" />}
             />
           )}
           <Divider />
@@ -100,10 +122,14 @@ export default function BookingDetails() {
             <Text variant="titleMedium" style={{ textAlign: 'center', color: '#B8860B' }}>
               {'★'.repeat(b.rating)}{'☆'.repeat(5 - b.rating)}  You rated this visit
             </Text>
-          ) : (
+          ) : b.checkedOut ? (
             <Button mode="contained" onPress={() => router.push({ pathname: '/rate/[id]', params: { id: b.id } })}>
               Rate this visit
             </Button>
+          ) : (
+            <Text variant="bodyMedium" style={[styles.muted, { textAlign: 'center' }]}>
+              You can rate the visit after check-out.
+            </Text>
           )}
         </View>
       )}

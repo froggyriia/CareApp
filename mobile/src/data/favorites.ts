@@ -18,6 +18,12 @@ export function toggleFavorite(id: string) {
   listeners.forEach((l) => l());
 }
 
+//called by the auth context when the user changes
+export function resetFavorites() {
+  favorites = [];
+  listeners.forEach((l) => l());
+}
+
 export function useFavorites(): string[] {
   return useSyncExternalStore(subscribe, () => favorites, () => favorites);
 }

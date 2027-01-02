@@ -1,11 +1,12 @@
-import { ScrollView, StyleSheet, View, Linking } from "react-native";
+import { useState } from "react";
+import { Alert, ScrollView, StyleSheet, View, Linking } from "react-native";
 import { router, useLocalSearchParams } from "expo-router";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Avatar, Button, Chip, IconButton, Text } from "react-native-paper";
-import { CURRENT_CLIENT, useBookings, type Booking } from "@/data/bookings-context";
+import { useBookings, type Booking } from "@/data/bookings-context";
 import { formatShort } from "@/data/dates";
-import { useFamily } from "@/data/family-context";
-import { caregivers } from "@/data/mock";
+import { demoClients } from "@/data/mock";
+import { mapFirebaseError } from "@/hooks/use-firebase-error-handler";
 
 const PLATFORM_FEE = 0.1 //CareB keeps 10% of each payment
 
@@ -19,8 +20,8 @@ const endTime = (b: Booking) =>{
 
 export default function Visit() {
     const { id } = useLocalSearchParams<{ id: string}>();
-    const { bookings, checkIn, checkOut, cancelBooking } = useBookings();
-    const family = useFamily();
+    const { bookings, checkIn, checkOut } = useBookings();
+    const [busy, setBusy] = useState(false);
 
     const b = bookings.find((x) => x.id === id);
     if (!b) {
@@ -32,22 +33,19 @@ export default function Visit() {
         );
     }
 
-    // the demo client (Anna) has a real family profile, the others are mock data
-
-    const isDemoClient = b.clientName === CURRENT_CLIENT;
-    const clientName = isDemoClient ? family.parentName : b.clientName;
+    // care needs come with the booking (copied at request time). The demo clients from mock.ts
+    // still fill the area and old bookings, until the client's profile is in the booking too
+    const demoClient = demoClients.find((c) => c.id === b.clientId);
+    const clientName = b.clientName;
     const forChild = b.forWho !== 'me';
-    const who = forChild ? b.forWho : clientName;
-    const child = isDemoClient ? family.children.find((c) => c.firstName === b.forWho) : undefined;
-    const needs = [...(child?.needs ?? []), ... (b.addOns ??[])];
-    const area = isDemoClient ? family.area : 'Shared after confirmation';
+    const who = forChild ? (b.childFirstName ?? b.forWho) : clientName;
+    const child = demoClient?.children?.find((c) => c.firstName === b.forWho);
+    const needs = [...(b.careNeeds ?? child?.needs ?? []), ... (b.addOns ??[])];
+    const area = demoClient?.area ?? 'Shared after confirmation';
     const earnings = (b.total * (1 - PLATFORM_FEE)).toFixed(2);
 
-// the conversation is stored under the caregiver's side
-    const openChat = () => {
-        const c = caregivers.find((x) => x.name === b.caregiverName);
-        if (c) router.push({ pathname: '/caregiver-chat/[id]', params: { id: c.id}});
-    };
+    // the conversation with this client (key = clientId)
+    const openChat = () => router.push({ pathname: '/caregiver-chat/[id]', params: { id: b.clientId } });
 
     //open the area in Google Maps (app if installed, otherwise the browser)
     const openMap = () => {
@@ -55,10 +53,16 @@ export default function Visit() {
         Linking.openURL(`https://www.google.com/maps/search/?api=1&query=${query}`);
     };
 
-    const cancel = () => {
-        //TODO firebase/stripe : full refund to the client
-        cancelBooking(b.id)
-        router.back();
+    // check-in and check-out are timestamps set by the server; the rules only allow them on a Confirmed visit
+    const update = async (action: (id: string) => Promise<void>, failTitle: string) => {
+        setBusy(true);
+        try {
+            await action(b.id);
+        } catch (err) {
+            Alert.alert(failTitle, mapFirebaseError(err));
+        } finally {
+            setBusy(false);
+        }
     };
 
     return (
@@ -98,7 +102,7 @@ export default function Visit() {
             <Text variant="titleSmall">{area}</Text>
             <Text variant="bodySmall" style={styles.muted}>Entrance code shared in chat</Text>
           </View>
-          <Button compact onPress={openMap} disabled= {!isDemoClient}>Open map</Button>
+          <Button compact onPress={openMap} disabled={!demoClient?.area}>Open map</Button>
         </View>
 
         <View style={styles.card}>
@@ -113,10 +117,10 @@ export default function Visit() {
           </View>
 
           {!b.checkedIn && (
-            <Button mode="contained" onPress={() => checkIn(b.id)}>Check in</Button>
+            <Button mode="contained" loading={busy} disabled={busy} onPress={() => update(checkIn, "Couldn't check in")}>Check in</Button>
           )}
           {b.checkedIn && !b.checkedOut && (
-            <Button mode="contained" onPress={() => checkOut(b.id)}>Check out</Button>
+            <Button mode="contained" loading={busy} disabled={busy} onPress={() => update(checkOut, "Couldn't check out")}>Check out</Button>
           )}
           {b.checkedOut && (
             <Text variant="bodyMedium" style={styles.done}>Visit finished</Text>
@@ -133,11 +137,7 @@ export default function Visit() {
 
         <Button mode="outlined" icon="message-outline" onPress={openChat}>Message {clientName}</Button>
 
-        {!b.checkedIn && (
-          <Button icon="close" textColor="#BA1A1A" onPress={cancel}>
-            Cancel visit (full refund to client)
-          </Button>
-        )}
+        {/* Cancelling a confirmed visit needs a refund and a fee (server/Cloud Function), not in the app yet */}
       </ScrollView>
     </SafeAreaView>
   );

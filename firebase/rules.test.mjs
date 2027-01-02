@@ -126,6 +126,7 @@ test('bookings: only the two sides read it', async () => {
   await seed((db) => setDoc(doc(db, 'bookings/b1'), booking()));
   await assertSucceeds(getDoc(doc(as('anna'), 'bookings/b1')));
   await assertSucceeds(getDocs(query(collection(as('maria'), 'bookings'), where('caregiverId', '==', 'maria'))));
+  await assertSucceeds(getDocs(query(collection(as('anna'), 'bookings'), where('clientId', '==', 'anna'))));
   await assertFails(getDoc(doc(as('john'), 'bookings/b1')));
   await assertFails(getDocs(collection(as('anna'), 'bookings')));
 });

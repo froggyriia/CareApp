@@ -2,10 +2,11 @@ import { useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { Avatar, Button, Chip, IconButton, Text, TextInput } from 'react-native-paper';
+import { Avatar, Button, Chip, HelperText, IconButton, Text, TextInput } from 'react-native-paper';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { useBookings } from '@/data/bookings-context';
 import { formatShort } from '@/data/dates';
+import { mapFirebaseError } from '@/hooks/use-firebase-error-handler';
 
 const TAGS = ['Punctual', 'Kind', 'Professional', 'Clear communication', 'Great with kids'];
 
@@ -15,6 +16,8 @@ export default function RateVisit() {
   const [stars, setStars] = useState(0);
   const [tags, setTags] = useState<string[]>([]);
   const [review, setReview] = useState('');
+  const [sending, setSending] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
   const b = bookings.find((x) => x.id === id);
   if (!b) return <Text style={{ padding: 24 }}>Booking not found</Text>;
@@ -25,9 +28,18 @@ export default function RateVisit() {
   const toggleTag = (tag: string) =>
     setTags(tags.includes(tag) ? tags.filter((t) => t !== tag) : [...tags, tag]);
 
-  const submit = () => {
-    rateBooking(b.id, stars);
-    router.back();
+  //saved as reviews/{bookingId} in Firestore, only once and only after the visit is checked out
+  const submit = async () => {
+    setSending(true);
+    setError(null);
+    try {
+      await rateBooking(b.id, { stars, tags, text: review });
+      router.back();
+    } catch (err) {
+      setError(mapFirebaseError(err));
+    } finally {
+      setSending(false);
+    }
   };
 
   return (
@@ -102,7 +114,8 @@ export default function RateVisit() {
           style={{ minHeight: 100 }}
         />
 
-        <Button mode="contained" disabled={stars === 0} onPress={submit}>
+        {error && <HelperText type="error">{error}</HelperText>}
+        <Button mode="contained" disabled={stars === 0 || sending} loading={sending} onPress={submit}>
           Submit review
         </Button>
       </ScrollView>

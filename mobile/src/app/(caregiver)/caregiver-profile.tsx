@@ -4,6 +4,7 @@ import { router } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { Avatar, Button, Chip, Divider, IconButton, ProgressBar, Text } from 'react-native-paper';
+import { useAuth } from '@/data/auth-context';
 import { addOnsSummary, formatEuro, initialsOf, isVerified, setupChecklist, toAmount, useCaregiverSetup } from '@/data/caregiver-setup';
 
 type SetupRoute = '/caregiver-setup' | '/caregiver-setup/cv' | '/caregiver-setup/prices' | '/caregiver-setup/add-ons' | '/caregiver-setup/verification';
@@ -32,8 +33,9 @@ function Section({ title, onEdit, children }: { title: string; onEdit: () => voi
 }
 
 export default function CaregiverProfile() {
-  // TODO Firebase: profile of the connected caregiver
+  // TODO Firebase: load the rest of the profile from caregivers/{uid} (the name already comes from the account)
   const p = useCaregiverSetup();
+  const { signOut } = useAuth();
   const checklist = setupChecklist(p);
   const doneCount = checklist.filter((c) => c.done).length;
   const firstMissing = checklist.find((c) => !c.done);
@@ -125,9 +127,12 @@ export default function CaregiverProfile() {
           <Text variant="bodyMedium" style={styles.muted}>Your weekly hours and time off.</Text>
         </Section>
 
-        {/* Demo shortcut: back to the client side */}
-        <Button mode="outlined" icon="swap-horizontal" onPress={() => router.replace('/search')} style={{ marginTop: 8 }}>
-          Switch to client view
+        <Button mode="outlined" icon="shield-account-outline" onPress={() => router.push('/privacy')} style={{ marginTop: 8 }}>
+          Privacy & data
+        </Button>
+        {/* the guards in _layout go back to Welcome */}
+        <Button icon="logout" textColor="#BA1A1A" onPress={signOut}>
+          Sign out
         </Button>
       </ScrollView>
     </SafeAreaView>

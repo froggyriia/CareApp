@@ -2,16 +2,15 @@ import { ScrollView, View } from 'react-native';
 import { router } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Avatar, Divider, List, Text } from 'react-native-paper';
-import { caregivers } from '@/data/mock';
 import { useChats } from '@/data/chats-context';
-import { useFamily } from '@/data/family-context';
+import { clientNameOf, useBookings } from '@/data/bookings-context';
 
 export default function CaregiverChats() {
     const { conversations } = useChats();
-    const { parentName } = useFamily();
+    const { bookings } = useBookings();
 
-    // the messages of the demo client (Anna), seen from the caregiver side
-    // TODO firebase : only the conversations of the connected caregiver, with all their clients
+    // conversations of the signed-in caregiver, one per client (key = clientId)
+    // TODO firebase : chats where participants contains uid
 
     const list = Object.entries(conversations).filter(([, messages]) => messages.length > 0);
 
@@ -26,24 +25,23 @@ export default function CaregiverChats() {
                     </Text>
                 )}
 
-                {list.map(([caregiverId, messages]) => {
-                    const c = caregivers.find((x) => x.id === caregiverId);
+                {list.map(([clientId, messages]) => {
                     const last = messages[messages.length - 1];
-                    if (!c) return null;
+                    const clientName = clientNameOf(clientId, bookings);
 
                     //fromMe = sent by the client, so here it is the other person
-                    const initials = parentName.split(' ').map((w) => w[0]).join('').slice(0, 2);
+                    const initials = clientName.split(' ').map((w) => w[0]).join('').slice(0, 2);
                     return (
-                        <View key={caregiverId}>
+                        <View key={clientId}>
                             <List.Item
-                            title={parentName}
+                            title={clientName}
                             description={`${last.fromMe ? '' : 'You:'}${last.text}`}
                             descriptionNumberOfLines={1}
                             left={() => (
                                 <Avatar.Text label={initials} size={48} style={{ backgroundColor: '#FFDF93', marginLeft: 16}} color="#1D1B16" />
                             )}
                             right={() => <Text variant="labelSmall" style={{ color: '#5C5646', alignSelf: 'center'}}>{last.time}</Text>}
-                            onPress={() => router.push({ pathname: '/caregiver-chat/[id]', params: { id: c.id}})}
+                            onPress={() => router.push({ pathname: '/caregiver-chat/[id]', params: { id: clientId }})}
                         />
                         <Divider />
                         </View>

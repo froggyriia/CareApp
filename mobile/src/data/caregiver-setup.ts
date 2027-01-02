@@ -20,6 +20,13 @@ export function updateSetup(patch: Partial<CaregiverSetup>) {
   listeners.forEach((l) => l());
 }
 
+// called by the auth context when another user signs in (or out), so nothing leaks between accounts.
+// The demo fields stay, only the name comes from the account.
+export function resetCaregiverSetup(name = '') {
+  state = { ...initialCaregiverSetup, name };
+  listeners.forEach((l) => l());
+}
+
 export function useCaregiverSetup(): CaregiverSetup {
   return useSyncExternalStore(subscribe, () => state, () => state);
 }

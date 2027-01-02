@@ -60,7 +60,8 @@ export default function WhoNeedsCare() {
 
   const findCaregivers = () => {
     saveFamily({ who, children: hasChild ? namedChildren : [], area });
-    router.replace('/search');
+    //the tabs are already below this screen (after sign up or from Profile > Edit)
+    router.dismissTo('/search');
   };
 
   return (
